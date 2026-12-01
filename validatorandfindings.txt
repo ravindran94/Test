@@ -1,0 +1,876 @@
+import * as React from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Badge, Button, Card, Checkbox, Dialog, DialogActions, DialogBody, DialogContent,
+  DialogSurface, DialogTitle, Field, Input, MessageBar, MessageBarBody, MessageBarTitle,
+  Select, Spinner, Tab, TabList, Text, Textarea, makeStyles, mergeClasses,
+} from '@fluentui/react-components';
+import {
+  AddRegular, ArrowClockwiseRegular, ArrowLeftRegular, ArrowUndoRegular,
+  CheckmarkCircleRegular, ClipboardCheckmarkRegular, DismissRegular, EditRegular,
+  SaveRegular, SearchRegular, SendRegular, WarningRegular,
+} from '@fluentui/react-icons';
+
+const FCI_LOGO_WEBRESOURCE = '';
+const PAGE_IDS = { reviewHub: '', approvalDocsPage: '' };
+
+const BRAND = {
+  navy: '#003B71', blue: '#005EB8', lightBlue: '#EAF4FB', border: '#D5E3EF',
+  text: '#1F2937', muted: '#64748B', success: '#107C10', warning: '#D97706',
+  danger: '#C50F1F', white: '#FFFFFF',
+};
+
+const REVIEW_STATUS = {
+  VALIDATOR_REVIEW: 825790002, MANAGER_DIRECTOR_APPROVAL: 825790003,
+  RETURNED_TO_OWNER_DEV: 825790004, RETURNED_TO_VALIDATOR: 825790005,
+} as const;
+
+const AGREEMENT_FALLBACK = [
+  { value: 825790000, label: 'Agree' },
+  { value: 825790001, label: 'Disagree' },
+  { value: 825790002, label: 'Pending' },
+];
+const RISK_FALLBACK = [
+  { value: 825790000, label: 'High' },
+  { value: 825790001, label: 'Medium' },
+  { value: 825790002, label: 'Low' },
+];
+const FINDING_STATUS_FALLBACK = [
+  { value: 825790000, label: 'Open' },
+  { value: 825790001, label: 'In Remediation' },
+  { value: 825790002, label: 'Closed' },
+];
+
+interface QueryTableOptions { select?: string[]; filter?: string; orderBy?: string; pageSize?: number; }
+interface QueryTableResult { rows: Record<string, any>[]; hasMoreRows?: boolean; loadMoreRows?: () => Promise<QueryTableResult>; }
+interface DataApi {
+  queryTable: (tableName: string, options?: QueryTableOptions) => Promise<QueryTableResult>;
+  createRow: (tableName: string, data: Record<string, any>) => Promise<any>;
+  updateRow: (tableName: string, id: string, data: Record<string, any>) => Promise<any>;
+  getChoices?: (tableName: string, columnName: string) => Promise<Array<{ value: number; label: string }>>;
+}
+interface PageProps {
+  dataApi?: DataApi;
+  pageInput?: { recordId?: string; entityName?: string; data?: Record<string, unknown> };
+}
+interface ReviewHeader {
+  id: string; reviewNumber: string; reviewYear: number; modelName: string; dueDate?: string;
+  reviewStatus: number; reviewStatusLabel: string; currentStageLabel: string;
+  currentAssigneeId: string; currentAssigneeName: string; assignedValidatorId: string; assignedValidatorName: string;
+}
+interface CategoryItem { id: string; name: string; }
+interface ChoiceItem { id: string; label: string; sourceQuestionId: string; }
+interface QuestionItem {
+  id: string; code: string; text: string; guidance: string; categoryId: string;
+  sourceQuestionId: string; mandatory: boolean; responseTypeValue: number; responseTypeLabel: string; findingAllowed: boolean;
+}
+interface ValidatorDraft {
+  responseId?: string; questionId: string; questionCode: string;
+  ownerDisplay: string; ownerComments: string;
+  agreementValue: number; valYesNo: '' | 'true' | 'false'; valChoiceId: string;
+  valText: string; valNumber: string; valDate: string; valComments: string;
+}
+interface FindingRecord {
+  id: string; number: string; title: string; description: string;
+  riskValue: number; riskLabel: string; statusValue: number; statusLabel: string;
+  ownerId: string; ownerName: string; questionId: string; questionCode: string;
+  targetDate?: string; closureDate?: string; closureComment: string; archerRef: string; morRef: string; daysOverdue: number;
+}
+
+function normalizeGuid(val: unknown): string {
+  if (val === undefined || val === null) return '';
+  const s = String(val).trim();
+  const match = s.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+  return match ? match[0].toLowerCase() : s.replace(/[{}]/g, '').toLowerCase();
+}
+function getFormatted(row: Record<string, any>, field: string): string {
+  const f = row?.[`${field}@OData.Community.Display.V1.FormattedValue`];
+  if (f !== undefined && f !== null && String(f).trim() !== '') return String(f);
+  const v = row?.[field];
+  return v !== undefined && v !== null ? String(v) : '';
+}
+function formatDateShort(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return isNaN(d.getTime()) ? '—' : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+function calcDaysOverdue(targetIso?: string, statusLabel?: string): number {
+  if (!targetIso || (statusLabel || '').toLowerCase().includes('closed')) return 0;
+  const target = new Date(targetIso);
+  if (isNaN(target.getTime())) return 0;
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startTarget = new Date(target.getFullYear(), target.getMonth(), target.getDate()).getTime();
+  return startToday > startTarget ? Math.floor((startToday - startTarget) / 86400000) : 0;
+}
+function navigateToGenPage(pageId: string, params?: { entityName?: string; recordId?: string; data?: Record<string, unknown> }) {
+  const xrm = (window as any)?.Xrm || (window as any)?.parent?.Xrm;
+  if (xrm?.Navigation?.navigateTo && pageId) {
+    xrm.Navigation.navigateTo({
+      pageType: 'generative', pageId,
+      ...(params?.entityName ? { entityName: params.entityName } : {}),
+      ...(params?.recordId ? { recordId: params.recordId } : {}),
+      ...(params?.data ? { data: params.data } : {}),
+    }, { target: 1 }).catch((e: unknown) => console.error('Navigation error:', e));
+    return true;
+  }
+  return false;
+}
+type InputMode = 'yesno' | 'choice' | 'text' | 'number' | 'date';
+function resolveInputMode(q: QuestionItem, hasChoices: boolean): InputMode {
+  const lbl = q.responseTypeLabel.toLowerCase();
+  if (lbl.includes('date')) return 'date';
+  if (lbl.includes('num') || lbl.includes('dec') || lbl.includes('int')) return 'number';
+  if (lbl.includes('text') || lbl.includes('free') || lbl.includes('memo')) return 'text';
+  if (lbl.includes('choice') || lbl.includes('drop') || lbl.includes('list') || lbl.includes('pick') || lbl.includes('multi')) return hasChoices ? 'choice' : 'yesno';
+  if (q.responseTypeValue === 825790005 && hasChoices) return 'choice';
+  if (hasChoices && q.responseTypeValue !== 825790000) return 'choice';
+  return 'yesno';
+}
+
+const useStyles = makeStyles({
+  root: { height: '100%', overflowY: 'auto', boxSizing: 'border-box', backgroundColor: BRAND.lightBlue, color: BRAND.text, display: 'flex', flexDirection: 'column' },
+  topHeader: { backgroundColor: BRAND.white, borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: BRAND.border, padding: '10px 24px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', position: 'sticky', top: '0px', zIndex: 20 },
+  logoMark: { height: '32px', borderRadius: '6px', backgroundColor: BRAND.navy, color: BRAND.white, padding: '0 10px', display: 'flex', alignItems: 'center', fontWeight: 700, fontSize: '14px' },
+  subNavBar: { backgroundColor: BRAND.navy, color: BRAND.white, padding: '6px 24px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' },
+  contentArea: { padding: '20px 24px 84px 24px', display: 'flex', flexDirection: 'column', gap: '16px', flex: '1 1 auto', maxWidth: '1600px', width: '100%', margin: '0 auto', boxSizing: 'border-box' },
+  surfaceCard: { backgroundColor: BRAND.white, borderRadius: '8px', padding: '16px 18px', borderWidth: '1px', borderStyle: 'solid', borderColor: BRAND.border, boxShadow: 'none', display: 'flex', flexDirection: 'column', gap: '12px' },
+  statsRow: { display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: '10px' },
+  statTile: { backgroundColor: '#F8FBFE', borderWidth: '1px', borderStyle: 'solid', borderColor: BRAND.border, borderRadius: '8px', padding: '10px 14px' },
+  compareGrid: { display: 'grid', gridTemplateColumns: '1fr 1.15fr', gap: '16px', '@media (max-width: 900px)': { gridTemplateColumns: '1fr' } },
+  ownerPane: { backgroundColor: '#F8FAFC', borderWidth: '1px', borderStyle: 'solid', borderColor: '#E2E8F0', borderRadius: '8px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '6px' },
+  validatorPane: { backgroundColor: '#FFFFFF', borderWidth: '1px', borderStyle: 'solid', borderColor: BRAND.border, borderRadius: '8px', padding: '12px', display: 'flex', flexDirection: 'column', gap: '10px' },
+  findingRow: { display: 'grid', gridTemplateColumns: '115px 1.6fr 90px 85px 115px 100px 105px 75px', alignItems: 'center', gap: '10px', padding: '10px 0', borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: '#EEF4FA', minWidth: '860px' },
+  tableHeader: { fontSize: '11px', fontWeight: 700, color: BRAND.muted, textTransform: 'uppercase', borderBottomColor: BRAND.border },
+  twoCol: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', '@media (max-width: 640px)': { gridTemplateColumns: '1fr' } },
+  stickyFooter: { position: 'sticky', bottom: '0px', zIndex: 15, backgroundColor: BRAND.white, borderTopWidth: '1px', borderTopStyle: 'solid', borderTopColor: BRAND.border, padding: '12px 24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: '12px' },
+});
+
+class PageErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean; message: string }> {
+  constructor(props: { children: React.ReactNode }) { super(props); this.state = { hasError: false, message: '' }; }
+  static getDerivedStateFromError(err: Error) { return { hasError: true, message: err?.message || 'Unexpected error' }; }
+  render() {
+    if (this.state.hasError) return <div style={{ padding: 24 }}><MessageBar intent="error"><MessageBarBody><MessageBarTitle>Error</MessageBarTitle>{this.state.message}</MessageBarBody></MessageBar></div>;
+    return this.props.children;
+  }
+}
+
+function ValidatorAndFindingsBody(props: PageProps) {
+  const { dataApi, pageInput } = props;
+  const styles = useStyles();
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [noticeMsg, setNoticeMsg] = useState('');
+
+  const [allReviews, setAllReviews] = useState<ReviewHeader[]>([]);
+  const [selectedReviewId, setSelectedReviewId] = useState(normalizeGuid(pageInput?.recordId));
+  const [mainTab, setMainTab] = useState<'validator' | 'findings'>(pageInput?.data?.section === 'findings' ? 'findings' : 'validator');
+
+  const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [selectedCategoryId, setSelectedCategoryId] = useState('ALL');
+  const [questions, setQuestions] = useState<QuestionItem[]>([]);
+  const [choices, setChoices] = useState<ChoiceItem[]>([]);
+  const [drafts, setDrafts] = useState<Record<string, ValidatorDraft>>({});
+  const [dirtyQuestionIds, setDirtyQuestionIds] = useState<Set<string>>(new Set());
+
+  const [agreementOptions, setAgreementOptions] = useState(AGREEMENT_FALLBACK);
+  const [riskOptions, setRiskOptions] = useState(RISK_FALLBACK);
+  const [findingStatusOptions, setFindingStatusOptions] = useState(FINDING_STATUS_FALLBACK);
+
+  const [findings, setFindings] = useState<FindingRecord[]>([]);
+  const [fSearch, setFSearch] = useState('');
+  const [fRiskFilter, setFRiskFilter] = useState('ALL');
+  const [fStatusFilter, setFStatusFilter] = useState('ALL');
+
+  const [findingDialogOpen, setFindingDialogOpen] = useState(false);
+  const [editingFinding, setEditingFinding] = useState<FindingRecord | null>(null);
+  const [fNumber, setFNumber] = useState('');
+  const [fTitle, setFTitle] = useState('');
+  const [fDesc, setFDesc] = useState('');
+  const [fQuestionId, setFQuestionId] = useState('');
+  const [fRisk, setFRisk] = useState(String(RISK_FALLBACK[0].value));
+  const [fStatus, setFStatus] = useState(String(FINDING_STATUS_FALLBACK[0].value));
+  const [fOwnerId, setFOwnerId] = useState('');
+  const [fTargetDate, setFTargetDate] = useState('');
+  const [fClosureDate, setFClosureDate] = useState('');
+  const [fClosureComment, setFClosureComment] = useState('');
+  const [fArcherRef, setFArcherRef] = useState('');
+  const [fMorRef, setFMorRef] = useState('');
+
+  const [returnDialogOpen, setReturnDialogOpen] = useState(false);
+  const [returnComment, setReturnComment] = useState('');
+  const [returnAffectedSection, setReturnAffectedSection] = useState('');
+  const [approveDialogOpen, setApproveDialogOpen] = useState(false);
+  const [valAttested, setValAttested] = useState(false);
+
+  const activeUserId = normalizeGuid(pageInput?.data?.activeUserId);
+
+  const fetchAllRows = useCallback(async (tableName: string, options: QueryTableOptions): Promise<Record<string, any>[]> => {
+    if (!dataApi) return [];
+    let res = await dataApi.queryTable(tableName, { ...options, pageSize: options.pageSize || 500 });
+    const all = [...(res.rows || [])];
+    while (res.hasMoreRows && res.loadMoreRows) {
+      res = await res.loadMoreRows();
+      all.push(...(res.rows || []));
+    }
+    return all;
+  }, [dataApi]);
+
+  const loadData = useCallback(async () => {
+    if (!dataApi) { setErrorMsg('Dataverse dataApi is not available. Ensure the 6 required tables are bound.'); setIsLoading(false); return; }
+    setIsLoading(true); setErrorMsg('');
+    try {
+      const revRows = await fetchAllRows('cra2f_annualreviews', {
+        select: [
+          'cra2f_annualreviewsid', 'cra2f_reviewnumber', 'cra2f_reviewyear', 'cra2f_duedate',
+          'cra2f_reviewstatus', 'cra2f_currentstage', '_cra2f_modelname_value',
+          '_cra2f_currentassignee_value', '_cra2f_assignedvalidator_value',
+        ],
+        filter: 'statecode eq 0 and cra2f_isactive eq true',
+        orderBy: 'cra2f_reviewnumber desc',
+      });
+      const mappedReviews: ReviewHeader[] = revRows.map((r) => ({
+        id: normalizeGuid(r.cra2f_annualreviewsid),
+        reviewNumber: r.cra2f_reviewnumber || 'AR-Pending',
+        reviewYear: Number(r.cra2f_reviewyear) || new Date().getFullYear(),
+        modelName: getFormatted(r, '_cra2f_modelname_value') || 'Unlinked Model',
+        dueDate: r.cra2f_duedate,
+        reviewStatus: Number(r.cra2f_reviewstatus),
+        reviewStatusLabel: getFormatted(r, 'cra2f_reviewstatus') || 'Unknown',
+        currentStageLabel: getFormatted(r, 'cra2f_currentstage') || 'Unknown',
+        currentAssigneeId: normalizeGuid(r._cra2f_currentassignee_value),
+        currentAssigneeName: getFormatted(r, '_cra2f_currentassignee_value') || 'Unassigned',
+        assignedValidatorId: normalizeGuid(r._cra2f_assignedvalidator_value),
+        assignedValidatorName: getFormatted(r, '_cra2f_assignedvalidator_value') || 'Unassigned',
+      }));
+      setAllReviews(mappedReviews);
+
+      const targetId = selectedReviewId && mappedReviews.some((r) => r.id === selectedReviewId) ? selectedReviewId : mappedReviews[0]?.id || '';
+      if (targetId && targetId !== selectedReviewId) setSelectedReviewId(targetId);
+      if (!targetId) { setIsLoading(false); return; }
+
+      if (dataApi.getChoices) {
+        try { const ac = await dataApi.getChoices('cra2f_reviewresponses', 'cra2f_validatoragreement'); if (ac?.length) setAgreementOptions(ac); } catch {}
+        try { const rc = await dataApi.getChoices('cra2f_findings', 'cra2f_riskrating'); if (rc?.length) setRiskOptions(rc); } catch {}
+        try { const sc = await dataApi.getChoices('cra2f_findings', 'cra2f_findingstatus'); if (sc?.length) setFindingStatusOptions(sc); } catch {}
+      }
+
+      const [catRows, qRows, choiceRows, respRows, findingRows] = await Promise.all([
+        fetchAllRows('cra2f_questioncategories', { select: ['cra2f_questioncategoriesid', 'cra2f_categoryname', 'cra2f_displayorder'], filter: 'statecode eq 0 and cra2f_isactive eq true', orderBy: 'cra2f_displayorder asc' }),
+        fetchAllRows('cra2f_reviewquestions', {
+          select: ['cra2f_reviewquestionsid', 'cra2f_questioncode', 'cra2f_questiontext', 'cra2f_guidancetext', 'cra2f_displayorder', 'cra2f_mandatory', 'cra2f_responsetype', 'cra2f_findingallowed', '_cra2f_questioncategory_value', '_cra2f_sourcequestion_value'],
+          filter: `statecode eq 0 and cra2f_isactive eq true and _cra2f_annualreview_value eq ${targetId}`,
+          orderBy: 'cra2f_displayorder asc',
+        }),
+        fetchAllRows('cra2f_responsechoices', { select: ['cra2f_responsechoicesid', 'cra2f_choicelabel', '_cra2f_questioncode_value', 'cra2f_displayorder'], filter: 'statecode eq 0 and cra2f_isactive eq true', orderBy: 'cra2f_displayorder asc' }),
+        fetchAllRows('cra2f_reviewresponses', {
+          select: [
+            'cra2f_reviewresponsesid', '_cra2f_reviewquestion_value', '_cra2f_ownerdeveloperchoice_value',
+            'cra2f_ownerdevelopercomments', 'cra2f_ownerdevelopercompletedon', 'cra2f_ownerdeveloperdate',
+            'cra2f_ownerdevelopernumber', 'cra2f_ownerdevelopertext', 'cra2f_ownerdeveloperyesno',
+            'cra2f_validatoragreement', '_cra2f_validatorchoice_value', 'cra2f_validatorcomments',
+            'cra2f_validatorcompletedon', 'cra2f_validatordate', 'cra2f_validatornumber', 'cra2f_validatortext', 'cra2f_validatoryesno',
+          ],
+          filter: 'statecode eq 0',
+        }),
+        fetchAllRows('cra2f_findings', {
+          select: ['cra2f_findingsid', 'cra2f_findingnumber', 'cra2f_findingtitle', 'cra2f_findingdescription', 'cra2f_riskrating', 'cra2f_findingstatus', '_cra2f_findingowner_value', '_cra2f_reviewquestion_value', 'cra2f_targetdate', 'cra2f_closuredate', 'cra2f_closurecomment', 'cra2f_archerreference', 'cra2f_morreference'],
+          filter: `statecode eq 0 and _cra2f_annualreview_value eq ${targetId}`,
+          orderBy: 'cra2f_findingnumber asc',
+        }),
+      ]);
+
+      const mappedQuestions: QuestionItem[] = qRows.map((q) => ({
+        id: normalizeGuid(q.cra2f_reviewquestionsid),
+        code: q.cra2f_questioncode || '',
+        text: q.cra2f_questiontext || '',
+        guidance: q.cra2f_guidancetext || '',
+        categoryId: normalizeGuid(q._cra2f_questioncategory_value),
+        sourceQuestionId: normalizeGuid(q._cra2f_sourcequestion_value),
+        mandatory: Boolean(q.cra2f_mandatory),
+        responseTypeValue: Number(q.cra2f_responsetype),
+        responseTypeLabel: getFormatted(q, 'cra2f_responsetype') || '',
+        findingAllowed: q.cra2f_findingallowed !== false,
+      }));
+      const qMap = new Map(mappedQuestions.map((q) => [q.id, q]));
+      const respByQ = new Map<string, Record<string, any>>();
+      respRows.forEach((r) => { const qId = normalizeGuid(r._cra2f_reviewquestion_value); if (qMap.has(qId)) respByQ.set(qId, r); });
+
+      const initDrafts: Record<string, ValidatorDraft> = {};
+      mappedQuestions.forEach((q) => {
+        const r = respByQ.get(q.id);
+        let ownerDisp = 'Not answered';
+        if (r) {
+          if (r._cra2f_ownerdeveloperchoice_value) ownerDisp = getFormatted(r, '_cra2f_ownerdeveloperchoice_value') || 'Selected';
+          else if (r.cra2f_ownerdevelopertext) ownerDisp = r.cra2f_ownerdevelopertext;
+          else if (r.cra2f_ownerdevelopernumber !== null && r.cra2f_ownerdevelopernumber !== undefined) ownerDisp = String(r.cra2f_ownerdevelopernumber);
+          else if (r.cra2f_ownerdeveloperdate) ownerDisp = formatDateShort(r.cra2f_ownerdeveloperdate);
+          else if (r.cra2f_ownerdevelopercompletedon || r.cra2f_ownerdeveloperyesno === true || r.cra2f_ownerdevelopercomments) ownerDisp = r.cra2f_ownerdeveloperyesno ? 'Yes' : 'No';
+        }
+        const agrVal = r?.cra2f_validatoragreement !== null && r?.cra2f_validatoragreement !== undefined ? Number(r.cra2f_validatoragreement) : 825790002;
+        const hasValYesNo = Boolean(r && (r.cra2f_validatorcompletedon || r.cra2f_validatoryesno === true || r.cra2f_validatorcomments));
+        initDrafts[q.id] = {
+          responseId: r ? normalizeGuid(r.cra2f_reviewresponsesid) : undefined,
+          questionId: q.id, questionCode: q.code,
+          ownerDisplay: ownerDisp, ownerComments: r?.cra2f_ownerdevelopercomments || '—',
+          agreementValue: agrVal,
+          valYesNo: !r ? '' : hasValYesNo ? (r.cra2f_validatoryesno ? 'true' : 'false') : '',
+          valChoiceId: r ? normalizeGuid(r._cra2f_validatorchoice_value) : '',
+          valText: r?.cra2f_validatortext || '',
+          valNumber: r?.cra2f_validatornumber !== null && r?.cra2f_validatornumber !== undefined ? String(r.cra2f_validatornumber) : '',
+          valDate: r?.cra2f_validatordate ? String(r.cra2f_validatordate).slice(0, 10) : '',
+          valComments: r?.cra2f_validatorcomments || '',
+        };
+      });
+
+      setCategories(catRows.map((c) => ({ id: normalizeGuid(c.cra2f_questioncategoriesid), name: c.cra2f_categoryname || 'Category' })));
+      setQuestions(mappedQuestions);
+      setChoices(choiceRows.map((c) => ({ id: normalizeGuid(c.cra2f_responsechoicesid), label: c.cra2f_choicelabel || '', sourceQuestionId: normalizeGuid(c._cra2f_questioncode_value) })));
+      setDrafts(initDrafts);
+      setFindings(findingRows.map((f) => {
+        const qId = normalizeGuid(f._cra2f_reviewquestion_value);
+        const statusLabel = getFormatted(f, 'cra2f_findingstatus') || 'Open';
+        return {
+          id: normalizeGuid(f.cra2f_findingsid),
+          number: f.cra2f_findingnumber || '—',
+          title: f.cra2f_findingtitle || '',
+          description: f.cra2f_findingdescription || '',
+          riskValue: Number(f.cra2f_riskrating) || RISK_FALLBACK[0].value,
+          riskLabel: getFormatted(f, 'cra2f_riskrating') || 'Medium',
+          statusValue: Number(f.cra2f_findingstatus) || FINDING_STATUS_FALLBACK[0].value,
+          statusLabel,
+          ownerId: normalizeGuid(f._cra2f_findingowner_value),
+          ownerName: getFormatted(f, '_cra2f_findingowner_value') || 'Assigned User',
+          questionId: qId,
+          questionCode: qMap.get(qId)?.code || 'General',
+          targetDate: f.cra2f_targetdate,
+          closureDate: f.cra2f_closuredate,
+          closureComment: f.cra2f_closurecomment || '',
+          archerRef: f.cra2f_archerreference || '',
+          morRef: f.cra2f_morreference || '',
+          daysOverdue: calcDaysOverdue(f.cra2f_targetdate, statusLabel),
+        };
+      }));
+      setDirtyQuestionIds(new Set());
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to load Validator Review.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [dataApi, fetchAllRows, selectedReviewId]);
+
+  useEffect(() => { loadData(); }, [loadData]);
+
+  const currentReview = useMemo(() => allReviews.find((r) => r.id === selectedReviewId) || null, [allReviews, selectedReviewId]);
+  const isStageEditable = useMemo(() => currentReview ? (currentReview.reviewStatus === REVIEW_STATUS.VALIDATOR_REVIEW || currentReview.reviewStatus === REVIEW_STATUS.RETURNED_TO_VALIDATOR) : false, [currentReview]);
+  const isValidatorAuthorized = useMemo(() => (!currentReview || !activeUserId) ? true : (activeUserId === currentReview.assignedValidatorId || activeUserId === currentReview.currentAssigneeId), [currentReview, activeUserId]);
+  const isEditable = isStageEditable && isValidatorAuthorized;
+
+  const ownerCandidates = useMemo(() => {
+    const map = new Map<string, string>();
+    if (currentReview?.currentAssigneeId) map.set(currentReview.currentAssigneeId, currentReview.currentAssigneeName);
+    if (currentReview?.assignedValidatorId) map.set(currentReview.assignedValidatorId, currentReview.assignedValidatorName);
+    if (activeUserId && !map.has(activeUserId)) map.set(activeUserId, 'Current User');
+    findings.forEach((f) => { if (f.ownerId && !map.has(f.ownerId)) map.set(f.ownerId, f.ownerName); });
+    return Array.from(map.entries()).map(([id, name]) => ({ id, name }));
+  }, [currentReview, activeUserId, findings]);
+
+  const choicesBySourceQuestion = useMemo(() => {
+    const map = new Map<string, ChoiceItem[]>();
+    choices.forEach((c) => {
+      if (!c.sourceQuestionId) return;
+      const arr = map.get(c.sourceQuestionId) || []; arr.push(c); map.set(c.sourceQuestionId, arr);
+    });
+    return map;
+  }, [choices]);
+
+  const categoriesPresent = useMemo(() => {
+    const used = new Set(questions.map((q) => q.categoryId));
+    return categories.filter((c) => used.has(c.id));
+  }, [categories, questions]);
+
+  const visibleQuestions = useMemo(() => selectedCategoryId === 'ALL' ? questions : questions.filter((q) => q.categoryId === selectedCategoryId), [questions, selectedCategoryId]);
+
+  const isAgreeValue = useCallback((val: number) => (agreementOptions.find((a) => a.value === val)?.label || '').toLowerCase().includes('agree') && !(agreementOptions.find((a) => a.value === val)?.label || '').toLowerCase().includes('dis'), [agreementOptions]);
+  const isDisagreeValue = useCallback((val: number) => (agreementOptions.find((a) => a.value === val)?.label || '').toLowerCase().includes('disagree') || val === 825790001, [agreementOptions]);
+
+  const stats = useMemo(() => {
+    let reviewed = 0, agrees = 0, disagrees = 0, missingRationale = 0;
+    questions.forEach((q) => {
+      const d = drafts[q.id]; if (!d) return;
+      if (isAgreeValue(d.agreementValue)) { reviewed++; agrees++; }
+      else if (isDisagreeValue(d.agreementValue)) { reviewed++; disagrees++; if (!d.valComments.trim()) missingRationale++; }
+    });
+    const openFindings = findings.filter((f) => !f.statusLabel.toLowerCase().includes('closed')).length;
+    return { total: questions.length, reviewed, agrees, disagrees, openFindings, missingRationale };
+  }, [questions, drafts, findings, isAgreeValue, isDisagreeValue]);
+
+  const updateDraft = (questionId: string, patch: Partial<ValidatorDraft>) => {
+    setDrafts((prev) => ({ ...prev, [questionId]: { ...prev[questionId], ...patch } }));
+    setDirtyQuestionIds((prev) => { const n = new Set(prev); n.add(questionId); return n; });
+  };
+
+  const saveChangedResponses = async (idsToSave: string[]) => {
+    if (!dataApi || !currentReview) return;
+    const nowIso = new Date().toISOString();
+    for (const qId of idsToSave) {
+      const q = questions.find((x) => x.id === qId);
+      const d = drafts[qId];
+      if (!q || !d) continue;
+      const qChoices = choicesBySourceQuestion.get(q.sourceQuestionId) || [];
+      const mode = resolveInputMode(q, qChoices.length > 0);
+      const payload: Record<string, any> = {
+        cra2f_responsename: `${currentReview.reviewNumber} - ${q.code}`,
+        cra2f_validatoragreement: d.agreementValue,
+        cra2f_validatorcomments: d.valComments.trim() || null,
+        cra2f_validatorcompletedon: nowIso,
+        _cra2f_reviewquestion_value: `/cra2f_reviewquestions(${q.id})`,
+      };
+      if (activeUserId) payload._cra2f_validatorcompletedby_value = `/cra2f_applicationusers(${activeUserId})`;
+      if (mode === 'yesno' && d.valYesNo) payload.cra2f_validatoryesno = d.valYesNo === 'true';
+      else if (mode === 'choice' && d.valChoiceId) payload._cra2f_validatorchoice_value = `/cra2f_responsechoices(${d.valChoiceId})`;
+      else if (mode === 'text') payload.cra2f_validatortext = d.valText.trim() || null;
+      else if (mode === 'number') payload.cra2f_validatornumber = d.valNumber !== '' ? Number(d.valNumber) : null;
+      else if (mode === 'date') payload.cra2f_validatordate = d.valDate ? new Date(d.valDate).toISOString() : null;
+
+      if (d.responseId) await dataApi.updateRow('cra2f_reviewresponses', d.responseId, payload);
+      else await dataApi.createRow('cra2f_reviewresponses', payload);
+    }
+  };
+
+  const handleSaveDraft = async () => {
+    const dirtyIds = Array.from(dirtyQuestionIds);
+    if (!dirtyIds.length) { setNoticeMsg('No unsaved validation changes.'); return; }
+    setIsSaving(true); setErrorMsg(''); setSuccessMsg(''); setNoticeMsg('');
+    try {
+      await saveChangedResponses(dirtyIds);
+      setSuccessMsg(`Saved ${dirtyIds.length} validation response(s) as draft.`);
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to save validation draft.'); }
+    finally { setIsSaving(false); }
+  };
+
+  const handleConfirmReturn = async () => {
+    if (!dataApi || !currentReview || !returnComment.trim()) return;
+    setIsSaving(true); setErrorMsg('');
+    try {
+      const dirtyIds = Array.from(dirtyQuestionIds);
+      if (dirtyIds.length) await saveChangedResponses(dirtyIds);
+      await dataApi.updateRow('cra2f_annualreviews', currentReview.id, {
+        cra2f_reviewstatus: REVIEW_STATUS.RETURNED_TO_OWNER_DEV,
+        ...(returnAffectedSection.trim() ? { cra2f_finalrationale: `Returned to Developer (${returnAffectedSection.trim()}): ${returnComment.trim()}` } : {}),
+      });
+      setReturnDialogOpen(false); setReturnComment(''); setReturnAffectedSection('');
+      setSuccessMsg(`Review ${currentReview.reviewNumber} returned to Owner/Developer.`);
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to return review.'); }
+    finally { setIsSaving(false); }
+  };
+
+  const openApproveValidation = () => {
+    setErrorMsg('');
+    if (stats.reviewed < questions.length) {
+      setErrorMsg(`Please review all ${questions.length} questions (${stats.reviewed} reviewed so far).`);
+      return;
+    }
+    if (stats.missingRationale > 0) {
+      setErrorMsg(`${stats.missingRationale} disagreement(s) are missing Validator rationale/comments.`);
+      return;
+    }
+    setValAttested(false);
+    setApproveDialogOpen(true);
+  };
+
+  const handleConfirmApprove = async () => {
+    if (!dataApi || !currentReview || !valAttested) return;
+    setIsSaving(true); setErrorMsg('');
+    try {
+      const dirtyIds = Array.from(dirtyQuestionIds);
+      if (dirtyIds.length) await saveChangedResponses(dirtyIds);
+      await dataApi.updateRow('cra2f_annualreviews', currentReview.id, {
+        cra2f_reviewstatus: REVIEW_STATUS.MANAGER_DIRECTOR_APPROVAL,
+      });
+      setApproveDialogOpen(false);
+      setSuccessMsg(`Validation approved for ${currentReview.reviewNumber}. Routed to Manager/Director Approval.`);
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to approve validation.'); }
+    finally { setIsSaving(false); }
+  };
+
+  // Findings Create / Edit
+  const openCreateFinding = (linkedQuestionId?: string) => {
+    const seq = String(findings.length + 1).padStart(3, '0');
+    const num = `FND-${currentReview?.reviewYear || new Date().getFullYear()}-${seq}`;
+    const q = questions.find((x) => x.id === linkedQuestionId);
+    setEditingFinding(null);
+    setFNumber(num);
+    setFTitle(q ? `${num} - ${q.code} Issue` : `${num} - `);
+    setFDesc('');
+    setFQuestionId(linkedQuestionId || '');
+    setFRisk(String(riskOptions[0]?.value ?? RISK_FALLBACK[0].value));
+    setFStatus(String(findingStatusOptions[0]?.value ?? FINDING_STATUS_FALLBACK[0].value));
+    setFOwnerId(ownerCandidates[0]?.id || currentReview?.assignedValidatorId || '');
+    const td = new Date(); td.setDate(td.getDate() + 30);
+    setFTargetDate(td.toISOString().slice(0, 10));
+    setFClosureDate(''); setFClosureComment(''); setFArcherRef(''); setFMorRef('');
+    setFindingDialogOpen(true);
+  };
+
+  const openEditFinding = (f: FindingRecord) => {
+    setEditingFinding(f);
+    setFNumber(f.number); setFTitle(f.title); setFDesc(f.description);
+    setFQuestionId(f.questionId); setFRisk(String(f.riskValue)); setFStatus(String(f.statusValue));
+    setFOwnerId(f.ownerId || ownerCandidates[0]?.id || '');
+    setFTargetDate(f.targetDate ? String(f.targetDate).slice(0, 10) : '');
+    setFClosureDate(f.closureDate ? String(f.closureDate).slice(0, 10) : '');
+    setFClosureComment(f.closureComment); setFArcherRef(f.archerRef); setFMorRef(f.morRef);
+    setFindingDialogOpen(true);
+  };
+
+  const handleSaveFinding = async () => {
+    if (!dataApi || !currentReview) return;
+    if (!fNumber.trim() || !fTitle.trim() || !fOwnerId) {
+      setErrorMsg('Finding Number, Title, and Finding Owner are required.');
+      return;
+    }
+    setIsSaving(true); setErrorMsg('');
+    try {
+      const payload: Record<string, any> = {
+        cra2f_findingnumber: fNumber.trim(),
+        cra2f_findingtitle: fTitle.trim(),
+        cra2f_findingdescription: fDesc.trim() || null,
+        cra2f_riskrating: Number(fRisk),
+        cra2f_findingstatus: Number(fStatus),
+        cra2f_closurecomment: fClosureComment.trim() || null,
+        cra2f_archerreference: fArcherRef.trim() || null,
+        cra2f_morreference: fMorRef.trim() || null,
+        _cra2f_annualreview_value: `/cra2f_annualreviews(${currentReview.id})`,
+        _cra2f_findingowner_value: `/cra2f_applicationusers(${fOwnerId})`,
+      };
+      if (fQuestionId) payload._cra2f_reviewquestion_value = `/cra2f_reviewquestions(${fQuestionId})`;
+      if (fTargetDate) payload.cra2f_targetdate = new Date(fTargetDate).toISOString();
+      if (fClosureDate) payload.cra2f_closuredate = new Date(fClosureDate).toISOString();
+
+      if (editingFinding) {
+        await dataApi.updateRow('cra2f_findings', editingFinding.id, payload);
+        setSuccessMsg(`Updated finding ${fNumber.trim()}.`);
+      } else {
+        await dataApi.createRow('cra2f_findings', payload);
+        setSuccessMsg(`Created finding ${fNumber.trim()}.`);
+      }
+      setFindingDialogOpen(false);
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to save finding.'); }
+    finally { setIsSaving(false); }
+  };
+
+  const filteredFindings = useMemo(() => {
+    const q = fSearch.trim().toLowerCase();
+    return findings.filter((f) => {
+      if (fRiskFilter !== 'ALL' && f.riskLabel !== fRiskFilter) return false;
+      if (fStatusFilter !== 'ALL' && f.statusLabel !== fStatusFilter) return false;
+      if (q && !`${f.number} ${f.title} ${f.description} ${f.questionCode} ${f.ownerName}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [findings, fSearch, fRiskFilter, fStatusFilter]);
+
+  const getRiskBadgeColor = (lbl: string): 'danger' | 'warning' | 'success' => {
+    const l = lbl.toLowerCase();
+    if (l.includes('high') || l.includes('crit')) return 'danger';
+    if (l.includes('med')) return 'warning';
+    return 'success';
+  };
+
+  return (
+    <div className={styles.root}>
+      <header className={styles.topHeader}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {FCI_LOGO_WEBRESOURCE ? <img src={FCI_LOGO_WEBRESOURCE} alt="FCI Logo" style={{ height: 32, objectFit: 'contain' }} /> : <div className={styles.logoMark}>FCI</div>}
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Text weight="bold" size={400} style={{ color: BRAND.navy }}>IRIS</Text>
+              <Badge appearance="filled" color="brand" size="small">Validator Review & Findings</Badge>
+            </div>
+            <Text size={200} style={{ color: BRAND.muted }}>
+              {currentReview ? `${currentReview.reviewNumber} — ${currentReview.modelName} (Due ${formatDateShort(currentReview.dueDate)})` : 'Loading...'}
+            </Text>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <Select aria-label="Select Annual Review" value={selectedReviewId} onChange={(_, d) => setSelectedReviewId(d.value)} size="small">
+            {allReviews.map((r) => <option key={r.id} value={r.id}>{r.reviewNumber} — {r.modelName}</option>)}
+          </Select>
+          <Button size="small" appearance="secondary" icon={<ArrowLeftRegular />} onClick={() => {
+            if (!navigateToGenPage(PAGE_IDS.reviewHub, { entityName: 'cra2f_annualreviews', recordId: currentReview?.id, data: { activeUserId } })) {
+              setNoticeMsg('Configure PAGE_IDS.reviewHub with your Page 4A GUID.');
+            }
+          }}>Workspace Hub</Button>
+          <Button size="small" appearance="subtle" icon={<ArrowClockwiseRegular />} onClick={loadData}>Refresh</Button>
+        </div>
+      </header>
+
+      <div className={styles.subNavBar}>
+        <TabList selectedValue={mainTab} onTabSelect={(_, d) => setMainTab(d.value as 'validator' | 'findings')}>
+          <Tab value="validator" style={{ color: BRAND.white }}><ClipboardCheckmarkRegular /> Validator Comparison</Tab>
+          <Tab value="findings" style={{ color: BRAND.white }}><WarningRegular /> Findings ({findings.length})</Tab>
+        </TabList>
+        {currentReview && <Badge appearance="tint" color="informative">{currentReview.reviewStatusLabel}</Badge>}
+      </div>
+
+      <main className={styles.contentArea}>
+        {errorMsg && <MessageBar intent="error"><MessageBarBody><MessageBarTitle>Error</MessageBarTitle>{errorMsg}</MessageBarBody></MessageBar>}
+        {successMsg && <MessageBar intent="success"><MessageBarBody>{successMsg}</MessageBarBody></MessageBar>}
+        {noticeMsg && <MessageBar intent="info"><MessageBarBody>{noticeMsg}</MessageBarBody></MessageBar>}
+
+        {!isLoading && currentReview && !isEditable && (
+          <MessageBar intent="warning">
+            <MessageBarBody>Read-only mode: {!isStageEditable ? `Review status is "${currentReview.reviewStatusLabel}".` : `Assigned validator is ${currentReview.assignedValidatorName}.`}</MessageBarBody>
+          </MessageBar>
+        )}
+
+        {isLoading ? (
+          <div style={{ padding: 64, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12 }}>
+            <Spinner size="medium" /><Text>Loading Validator Review...</Text>
+          </div>
+        ) : mainTab === 'validator' ? (
+          <>
+            <div className={styles.statsRow}>
+              <div className={styles.statTile}><Text size={200} style={{ color: BRAND.muted, display: 'block' }}>Questions Reviewed</Text><Text size={500} weight="bold">{stats.reviewed} / {stats.total}</Text></div>
+              <div className={styles.statTile}><Text size={200} style={{ color: BRAND.muted, display: 'block' }}>Agreements</Text><Text size={500} weight="bold" style={{ color: BRAND.success }}>{stats.agrees}</Text></div>
+              <div className={styles.statTile}><Text size={200} style={{ color: BRAND.muted, display: 'block' }}>Disagreements</Text><Text size={500} weight="bold" style={{ color: stats.disagrees > 0 ? BRAND.warning : BRAND.text }}>{stats.disagrees}</Text></div>
+              <div className={styles.statTile}><Text size={200} style={{ color: BRAND.muted, display: 'block' }}>Open Findings</Text><Text size={500} weight="bold" style={{ color: stats.openFindings > 0 ? BRAND.danger : BRAND.text }}>{stats.openFindings}</Text></div>
+              <div className={styles.statTile}><Text size={200} style={{ color: BRAND.muted, display: 'block' }}>Missing Rationale</Text><Text size={500} weight="bold" style={{ color: stats.missingRationale > 0 ? BRAND.danger : BRAND.success }}>{stats.missingRationale}</Text></div>
+            </div>
+
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+              <Button size="small" appearance={selectedCategoryId === 'ALL' ? 'primary' : 'secondary'} onClick={() => setSelectedCategoryId('ALL')}>All Sections ({questions.length})</Button>
+              {categoriesPresent.map((c) => (
+                <Button key={c.id} size="small" appearance={selectedCategoryId === c.id ? 'primary' : 'secondary'} onClick={() => setSelectedCategoryId(c.id)}>
+                  {c.name}
+                </Button>
+              ))}
+            </div>
+
+            {visibleQuestions.map((q) => {
+              const d = drafts[q.id];
+              const qChoices = choicesBySourceQuestion.get(q.sourceQuestionId) || [];
+              const mode = resolveInputMode(q, qChoices.length > 0);
+              const isDisagree = d ? isDisagreeValue(d.agreementValue) : false;
+
+              return (
+                <Card key={q.id} className={styles.surfaceCard}>
+                  <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 8 }}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                      <Badge appearance="filled" color="brand">{q.code}</Badge>
+                      <Text weight="semibold" size={300}>{q.text}</Text>
+                    </div>
+                    {q.findingAllowed && isEditable && (
+                      <Button size="small" appearance="outline" icon={<AddRegular />} onClick={() => openCreateFinding(q.id)}>Create Finding</Button>
+                    )}
+                  </div>
+
+                  <div className={styles.compareGrid}>
+                    <div className={styles.ownerPane}>
+                      <Text size={100} weight="bold" style={{ color: BRAND.muted, textTransform: 'uppercase' }}>First-Line Owner/Developer Response (Read-Only)</Text>
+                      <Text size={300} weight="semibold" style={{ color: BRAND.navy }}>{d?.ownerDisplay || 'Not answered'}</Text>
+                      <Text size={200} style={{ color: BRAND.muted }}>Comments: {d?.ownerComments || '—'}</Text>
+                    </div>
+
+                    <div className={styles.validatorPane}>
+                      <div className={styles.twoCol}>
+                        <Field label="Validator Agreement">
+                          <Select disabled={!isEditable || isSaving} value={String(d?.agreementValue ?? 825790002)} onChange={(_, data) => updateDraft(q.id, { agreementValue: Number(data.value) })}>
+                            {agreementOptions.map((a) => <option key={a.value} value={String(a.value)}>{a.label}</option>)}
+                          </Select>
+                        </Field>
+
+                        <Field label="Validator Independent Response">
+                          {mode === 'yesno' && (
+                            <Select disabled={!isEditable || isSaving} value={d?.valYesNo || ''} onChange={(_, data) => updateDraft(q.id, { valYesNo: data.value as '' | 'true' | 'false' })}>
+                              <option value="">-- Select --</option><option value="true">Yes</option><option value="false">No</option>
+                            </Select>
+                          )}
+                          {mode === 'choice' && (
+                            <Select disabled={!isEditable || isSaving} value={d?.valChoiceId || ''} onChange={(_, data) => updateDraft(q.id, { valChoiceId: data.value })}>
+                              <option value="">-- Select --</option>
+                              {qChoices.map((c) => <option key={c.id} value={c.id}>{c.label}</option>)}
+                            </Select>
+                          )}
+                          {mode === 'text' && <Input disabled={!isEditable || isSaving} value={d?.valText || ''} onChange={(_, data) => updateDraft(q.id, { valText: data.value })} />}
+                          {mode === 'number' && <Input type="number" disabled={!isEditable || isSaving} value={d?.valNumber || ''} onChange={(_, data) => updateDraft(q.id, { valNumber: data.value })} />}
+                          {mode === 'date' && <Input type="date" disabled={!isEditable || isSaving} value={d?.valDate || ''} onChange={(_, data) => updateDraft(q.id, { valDate: data.value })} />}
+                        </Field>
+                      </div>
+
+                      <Textarea
+                        rows={2}
+                        disabled={!isEditable || isSaving}
+                        value={d?.valComments || ''}
+                        onChange={(_, data) => updateDraft(q.id, { valComments: data.value })}
+                        placeholder={isDisagree ? 'Rationale REQUIRED when disagreeing...' : 'Validator rationale / observations...'}
+                      />
+                      {isDisagree && !d?.valComments.trim() && (
+                        <Text size={200} weight="semibold" style={{ color: BRAND.danger }}>Rationale is required for disagreements.</Text>
+                      )}
+                    </div>
+                  </div>
+                </Card>
+              );
+            })}
+          </>
+        ) : (
+          /* FINDINGS TAB */
+          <Card className={styles.surfaceCard}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                <Input contentBefore={<SearchRegular />} placeholder="Search findings..." value={fSearch} onChange={(_, d) => setFSearch(d.value)} style={{ width: 240 }} />
+                <Select value={fRiskFilter} onChange={(_, d) => setFRiskFilter(d.value)}>
+                  <option value="ALL">All Risk Ratings</option>
+                  {riskOptions.map((r) => <option key={r.value} value={r.label}>{r.label}</option>)}
+                </Select>
+                <Select value={fStatusFilter} onChange={(_, d) => setFStatusFilter(d.value)}>
+                  <option value="ALL">All Statuses</option>
+                  {findingStatusOptions.map((s) => <option key={s.value} value={s.label}>{s.label}</option>)}
+                </Select>
+              </div>
+              {isEditable && <Button appearance="primary" icon={<AddRegular />} onClick={() => openCreateFinding()}>New Finding</Button>}
+            </div>
+
+            {filteredFindings.length === 0 ? (
+              <div style={{ padding: 32, textAlign: 'center', color: BRAND.muted }}><Text>No findings recorded for this review matching filters.</Text></div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <div className={mergeClasses(styles.findingRow, styles.tableHeader)}>
+                  <span>Finding #</span><span>Title & Description</span><span>Question</span><span>Risk</span><span>Owner</span><span>Target Date</span><span>Status</span><span>Action</span>
+                </div>
+                {filteredFindings.map((f) => (
+                  <div key={f.id} className={styles.findingRow}>
+                    <Text weight="semibold" style={{ color: BRAND.blue }}>{f.number}</Text>
+                    <div>
+                      <Text weight="semibold" size={300} style={{ display: 'block' }}>{f.title}</Text>
+                      <Text size={100} style={{ color: BRAND.muted }}>{f.description}</Text>
+                    </div>
+                    <Badge appearance="outline" color="informative">{f.questionCode}</Badge>
+                    <Badge appearance="tint" color={getRiskBadgeColor(f.riskLabel)}>{f.riskLabel}</Badge>
+                    <Text size={200}>{f.ownerName}</Text>
+                    <div>
+                      <Text size={200} style={{ color: f.daysOverdue > 0 ? BRAND.danger : BRAND.text, fontWeight: f.daysOverdue > 0 ? 600 : 400 }}>{formatDateShort(f.targetDate)}</Text>
+                      {f.daysOverdue > 0 && <Text size={100} style={{ color: BRAND.danger, display: 'block' }}>{f.daysOverdue}d overdue</Text>}
+                    </div>
+                    <Badge appearance="tint" color={f.statusLabel.toLowerCase().includes('closed') ? 'success' : 'warning'}>{f.statusLabel}</Badge>
+                    <Button size="small" appearance="subtle" icon={<EditRegular />} onClick={() => openEditFinding(f)}>Edit</Button>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        )}
+      </main>
+
+      <footer className={styles.stickyFooter}>
+        <Text size={200} style={{ color: BRAND.muted }}>
+          {stats.reviewed}/{stats.total} reviewed • {stats.disagrees} disagreement(s) • {dirtyQuestionIds.size} unsaved edit(s)
+        </Text>
+        <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+          <Button appearance="secondary" icon={<ArrowUndoRegular />} disabled={!isEditable || isSaving} onClick={() => setReturnDialogOpen(true)}>Return to Developer</Button>
+          <Button appearance="secondary" icon={<SaveRegular />} disabled={!isEditable || isSaving || dirtyQuestionIds.size === 0} onClick={handleSaveDraft}>Save Validation Draft</Button>
+          <Button appearance="primary" icon={<SendRegular />} disabled={!isEditable || isSaving} onClick={openApproveValidation}>Approve Validation</Button>
+        </div>
+      </footer>
+
+      {/* ADD / EDIT FINDING DIALOG */}
+      <Dialog open={findingDialogOpen} onOpenChange={(_, d) => setFindingDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 640 }}>
+          <DialogBody>
+            <DialogTitle action={<Button appearance="subtle" icon={<DismissRegular />} aria-label="Close" onClick={() => setFindingDialogOpen(false)} />}>
+              {editingFinding ? `Edit Finding: ${editingFinding.number}` : 'Create Validation Finding'}
+            </DialogTitle>
+            <DialogContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+                <div className={styles.twoCol}>
+                  <Field label="Finding Number" required><Input value={fNumber} onChange={(_, d) => setFNumber(d.value)} /></Field>
+                  <Field label="Related Question">
+                    <Select value={fQuestionId} onChange={(_, d) => setFQuestionId(d.value)}>
+                      <option value="">-- General / Review Level --</option>
+                      {questions.map((q) => <option key={q.id} value={q.id}>{q.code}</option>)}
+                    </Select>
+                  </Field>
+                </div>
+                <Field label="Finding Title" required><Input value={fTitle} onChange={(_, d) => setFTitle(d.value)} /></Field>
+                <Field label="Description"><Textarea rows={3} value={fDesc} onChange={(_, d) => setFDesc(d.value)} /></Field>
+                <div className={styles.twoCol}>
+                  <Field label="Risk Rating" required><Select value={fRisk} onChange={(_, d) => setFRisk(d.value)}>{riskOptions.map((r) => <option key={r.value} value={String(r.value)}>{r.label}</option>)}</Select></Field>
+                  <Field label="Status" required><Select value={fStatus} onChange={(_, d) => setFStatus(d.value)}>{findingStatusOptions.map((s) => <option key={s.value} value={String(s.value)}>{s.label}</option>)}</Select></Field>
+                </div>
+                <div className={styles.twoCol}>
+                  <Field label="Finding Owner" required><Select value={fOwnerId} onChange={(_, d) => setFOwnerId(d.value)}>{ownerCandidates.map((u) => <option key={u.id} value={u.id}>{u.name}</option>)}</Select></Field>
+                  <Field label="Target Remediation Date"><Input type="date" value={fTargetDate} onChange={(_, d) => setFTargetDate(d.value)} /></Field>
+                </div>
+                <div className={styles.twoCol}>
+                  <Field label="Archer Reference"><Input value={fArcherRef} onChange={(_, d) => setFArcherRef(d.value)} /></Field>
+                  <Field label="MOR Reference"><Input value={fMorRef} onChange={(_, d) => setFMorRef(d.value)} /></Field>
+                </div>
+                <div className={styles.twoCol}>
+                  <Field label="Closure Date"><Input type="date" value={fClosureDate} onChange={(_, d) => setFClosureDate(d.value)} /></Field>
+                  <Field label="Closure Comment"><Input value={fClosureComment} onChange={(_, d) => setFClosureComment(d.value)} /></Field>
+                </div>
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setFindingDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+              <Button appearance="primary" onClick={handleSaveFinding} disabled={isSaving}>{isSaving ? 'Saving...' : 'Save Finding'}</Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+
+      {/* RETURN TO DEVELOPER DIALOG */}
+      <Dialog open={returnDialogOpen} onOpenChange={(_, d) => setReturnDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 500 }}>
+          <DialogBody>
+            <DialogTitle action={<Button appearance="subtle" icon={<DismissRegular />} aria-label="Close" onClick={() => setReturnDialogOpen(false)} />}>Return Review to Owner/Developer</DialogTitle>
+            <DialogContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+                <Field label="Affected Section / Questions (Optional)"><Input value={returnAffectedSection} onChange={(_, d) => setReturnAffectedSection(d.value)} placeholder="e.g. Ongoing Monitoring (MON-03)" /></Field>
+                <Field label="Return Comments" required><Textarea rows={3} value={returnComment} onChange={(_, d) => setReturnComment(d.value)} placeholder="Explain required corrections..." /></Field>
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setReturnDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+              <Button appearance="primary" onClick={handleConfirmReturn} disabled={!returnComment.trim() || isSaving}>{isSaving ? 'Returning...' : 'Confirm Return'}</Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+
+      {/* APPROVE VALIDATION DIALOG */}
+      <Dialog open={approveDialogOpen} onOpenChange={(_, d) => setApproveDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 500 }}>
+          <DialogBody>
+            <DialogTitle action={<Button appearance="subtle" icon={<DismissRegular />} aria-label="Close" onClick={() => setApproveDialogOpen(false)} />}>Approve Validation & Route to Approval</DialogTitle>
+            <DialogContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 8 }}>
+                <Text>All <strong>{stats.total}</strong> questions have been reviewed ({stats.agrees} Agreements, {stats.disagrees} Disagreements, {stats.openFindings} Open Findings). Approving routes this review to <strong>Manager/Director Approval</strong>.</Text>
+                <Checkbox checked={valAttested} onChange={(_, d) => setValAttested(Boolean(d.checked))} label="I attest that I have independently validated all first-line responses, evidence, and findings." />
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setApproveDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+              <Button appearance="primary" onClick={handleConfirmApprove} disabled={!valAttested || isSaving}>{isSaving ? 'Approving...' : 'Confirm Approval'}</Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+    </div>
+  );
+}
+
+const GeneratedComponent = (props: PageProps) => (
+  <PageErrorBoundary><ValidatorAndFindingsBody {...props} /></PageErrorBoundary>
+);
+
+export default GeneratedComponent;
