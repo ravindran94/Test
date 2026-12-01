@@ -1,1278 +1,1329 @@
-import * as React from 'react';
-import { useMemo, useState } from 'react';
-import {
-  Avatar,
-  Badge,
-  Button,
-  Card,
-  Dialog,
-  DialogActions,
-  DialogBody,
-  DialogContent,
-  DialogSurface,
-  DialogTitle,
-  Field,
-  Input,
-  ProgressBar,
-  Select,
-  Tab,
-  TabList,
-  Text,
-  Textarea,
-  Tooltip,
-  makeStyles,
-  mergeClasses,
-  tokens,
-} from '@fluentui/react-components';
-import {
-  AddRegular,
-  ArrowClockwiseRegular,
-  CalendarRegular,
-  CheckmarkCircleRegular,
-  ChevronRightRegular,
-  ClockRegular,
-  DeleteRegular,
-  DismissRegular,
-  EditRegular,
-  FilterRegular,
-  SearchRegular,
-} from '@fluentui/react-icons';
+Role and objective
 
-type Props = {
-  dataApi?: unknown;
-  pageInput?: {
-    recordId?: string;
-    entityName?: string;
-    data?: Record<string, unknown>;
-  };
-};
+Act as a senior Microsoft Power Apps Custom Page Developer, Power Platform UX Architect, and banking workflow designer.
 
-type Stage = 'Backlog' | 'In Progress' | 'Review' | 'Completed';
-type Priority = 'Critical' | 'High' | 'Medium' | 'Low';
+Build the user interface for an existing application named:
 
-interface WorkItem {
-  id: string;
-  code: string;
-  title: string;
-  department: string;
-  owner: string;
-  stage: Stage;
-  priority: Priority;
-  progress: number;
-  budget: number;
-  dueDate: string;
-  notes: string;
-}
+FCI Model Annual Review Management System
 
-interface ActivityEntry {
-  id: string;
-  text: string;
-  time: string;
-}
+The application manages annual reviews for Tier 1, Tier 2, Tier 3, and Tier 4 banking models.
 
-const STAGES: Stage[] = ['Backlog', 'In Progress', 'Review', 'Completed'];
+The Dataverse schema, relationships and Power Automate workflow logic already exist. Your task is to design and implement the application’s custom page user interface, navigation, role-based experiences, forms, galleries, commands, validation, and responsive styling.
 
-const INITIAL_ITEMS: WorkItem[] = [
-  {
-    id: '1',
-    code: 'OPS-104',
-    title: 'Vendor SLA Automation & Escalation Matrix',
-    department: 'Procurement',
-    owner: 'Aarav Mehta',
-    stage: 'In Progress',
-    priority: 'Critical',
-    progress: 68,
-    budget: 48000,
-    dueDate: '2026-12-12',
-    notes: 'Integrating tier-1 vendor compliance alerts with regional approvers.',
-  },
-  {
-    id: '2',
-    code: 'OPS-109',
-    title: 'Q4 Warehouse Asset Audit Rollout',
-    department: 'Logistics',
-    owner: 'Priya Nair',
-    stage: 'Review',
-    priority: 'High',
-    progress: 90,
-    budget: 32500,
-    dueDate: '2026-12-08',
-    notes: 'Pending final sign-off from regional operations lead.',
-  },
-  {
-    id: '3',
-    code: 'OPS-112',
-    title: 'Customer Onboarding Portal Redesign',
-    department: 'Client Success',
-    owner: 'Rohan Kulkarni',
-    stage: 'Backlog',
-    priority: 'Medium',
-    progress: 15,
-    budget: 27000,
-    dueDate: '2026-12-22',
-    notes: 'Waiting on updated KYC checklist fields.',
-  },
-  {
-    id: '4',
-    code: 'OPS-115',
-    title: 'Automated Invoice Reconciliation Rulebook',
-    department: 'Finance',
-    owner: 'Sneha Iyer',
-    stage: 'Completed',
-    priority: 'High',
-    progress: 100,
-    budget: 54000,
-    dueDate: '2026-11-29',
-    notes: 'Deployed to production; reduced manual checks by 42%.',
-  },
-  {
-    id: '5',
-    code: 'OPS-118',
-    title: 'Field Inspection Mobile Checklist Sync',
-    department: 'Operations',
-    owner: 'Vikram Rao',
-    stage: 'In Progress',
-    priority: 'High',
-    progress: 52,
-    budget: 39000,
-    dueDate: '2026-12-18',
-    notes: 'Offline caching tests completed across 3 sites.',
-  },
-  {
-    id: '6',
-    code: 'OPS-121',
-    title: 'Contract Renewal Risk Scoring Model',
-    department: 'Legal',
-    owner: 'Ananya Verma',
-    stage: 'Backlog',
-    priority: 'Low',
-    progress: 10,
-    budget: 18500,
-    dueDate: '2027-01-05',
-    notes: 'Initial metadata mapping complete.',
-  },
-  {
-    id: '7',
-    code: 'OPS-124',
-    title: 'Executive KPI Governance Dashboard',
-    department: 'Strategy',
-    owner: 'Aarav Mehta',
-    stage: 'Review',
-    priority: 'Critical',
-    progress: 85,
-    budget: 61000,
-    dueDate: '2026-12-10',
-    notes: 'Stakeholder UAT feedback incorporated.',
-  },
-];
+The output must be detailed enough to build the solution directly in Power Apps Studio.
 
-const INITIAL_ACTIVITY: ActivityEntry[] = [
-  { id: 'a1', text: 'Sneha Iyer marked OPS-115 as Completed', time: '14m ago' },
-  { id: 'a2', text: 'Aarav Mehta moved OPS-124 to Review', time: '1h ago' },
-  { id: 'a3', text: 'Priya Nair updated progress on OPS-109 (90%)', time: '3h ago' },
-];
+1. Non-negotiable constraints
+Do not create or propose
+New Dataverse tables
+Duplicate questionnaire tables
+A replacement data model
+One app per role
+One app per screen
+Separate Model Owner and Model Developer apps
+Separate Validation Manager and Validation Director apps
+A separate Canvas App outside the existing model-driven app
+Additional approval layers
+HTTP-triggered Power Automate flows
+Power Automate flows for simple UI operations that Power Fx can perform directly
+Hardcoded users where existing Dataverse assignments are available
+Sample or synthetic production data
+Unsupported custom connectors
+A Custom API unless explicitly requested later
+Required application structure
 
-const useStyles = makeStyles({
-  root: {
-    height: '100%',
-    overflowY: 'auto',
-    boxSizing: 'border-box',
-    backgroundColor: tokens.colorNeutralBackground2,
-    paddingTop: '20px',
-    paddingBottom: '28px',
-    paddingLeft: '24px',
-    paddingRight: '24px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '20px',
-  },
-  heroBanner: {
-    borderRadius: '14px',
-    paddingTop: '20px',
-    paddingBottom: '20px',
-    paddingLeft: '24px',
-    paddingRight: '24px',
-    backgroundImage: `linear-gradient(135deg, ${tokens.colorBrandBackground} 0%, ${tokens.colorBrandBackgroundPressed} 100%)`,
-    color: tokens.colorNeutralForegroundOnBrand,
-    display: 'flex',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: '16px',
-    boxShadow: tokens.shadow8,
-  },
-  heroTextGroup: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px',
-  },
-  heroTitle: {
-    fontSize: '22px',
-    fontWeight: 700,
-    color: tokens.colorNeutralForegroundOnBrand,
-    lineHeight: '28px',
-  },
-  heroSubtitle: {
-    fontSize: '13px',
-    color: tokens.colorNeutralForegroundOnBrand,
-    opacity: 0.88,
-  },
-  heroActions: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    flexWrap: 'wrap',
-  },
-  kpiGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
-    gap: '14px',
-  },
-  kpiCard: {
-    borderRadius: '12px',
-    paddingTop: '16px',
-    paddingBottom: '16px',
-    paddingLeft: '18px',
-    paddingRight: '18px',
-    cursor: 'pointer',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: tokens.colorNeutralStroke2,
-    transitionProperty: 'transform, box-shadow, border-color',
-    transitionDuration: '150ms',
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: '12px',
-    ':hover': {
-      transform: 'translateY(-2px)',
-      boxShadow: tokens.shadow8,
-      borderColor: tokens.colorBrandStroke1,
-    },
-  },
-  kpiCardActive: {
-    borderColor: tokens.colorBrandStroke1,
-    backgroundColor: tokens.colorBrandBackground2,
-  },
-  kpiMeta: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '4px',
-  },
-  kpiLabel: {
-    fontSize: '12px',
-    fontWeight: 600,
-    color: tokens.colorNeutralForeground3,
-    textTransform: 'uppercase',
-    letterSpacing: '0.4px',
-  },
-  kpiValue: {
-    fontSize: '26px',
-    fontWeight: 700,
-    color: tokens.colorNeutralForeground1,
-    lineHeight: '32px',
-  },
-  toolbar: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: '12px',
-    backgroundColor: tokens.colorNeutralBackground1,
-    paddingTop: '12px',
-    paddingBottom: '12px',
-    paddingLeft: '16px',
-    paddingRight: '16px',
-    borderRadius: '12px',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: tokens.colorNeutralStroke2,
-  },
-  toolbarLeft: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    alignItems: 'center',
-    gap: '10px',
-    flex: '1 1 320px',
-  },
-  searchInput: {
-    minWidth: '240px',
-    flex: '1 1 240px',
-    maxWidth: '340px',
-  },
-  workspaceGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1fr) 300px',
-    gap: '16px',
-    alignItems: 'start',
-    '@media (max-width: 1080px)': {
-      gridTemplateColumns: '1fr',
-    },
-  },
-  kanbanBoard: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(4, minmax(220px, 1fr))',
-    gap: '14px',
-    overflowX: 'auto',
-    paddingBottom: '6px',
-  },
-  kanbanColumn: {
-    backgroundColor: tokens.colorNeutralBackground3,
-    borderRadius: '12px',
-    paddingTop: '12px',
-    paddingBottom: '12px',
-    paddingLeft: '12px',
-    paddingRight: '12px',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '10px',
-    minHeight: '380px',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: tokens.colorNeutralStroke2,
-  },
-  columnHeader: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingBottom: '6px',
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: tokens.colorNeutralStroke2,
-  },
-  itemCard: {
-    borderRadius: '10px',
-    paddingTop: '12px',
-    paddingBottom: '12px',
-    paddingLeft: '12px',
-    paddingRight: '12px',
-    backgroundColor: tokens.colorNeutralBackground1,
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: tokens.colorNeutralStroke2,
-    cursor: 'pointer',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '8px',
-    flexShrink: 0,
-    ':hover': {
-      borderColor: tokens.colorBrandStroke1,
-      boxShadow: tokens.shadow4,
-    },
-  },
-  cardTopRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: '6px',
-  },
-  cardFooter: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    marginTop: '4px',
-  },
-  tableCard: {
-    borderRadius: '12px',
-    paddingTop: '8px',
-    paddingBottom: '8px',
-    paddingLeft: '16px',
-    paddingRight: '16px',
-    overflowX: 'auto',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: tokens.colorNeutralStroke2,
-  },
-  tableRow: {
-    display: 'grid',
-    gridTemplateColumns: '90px 1.6fr 120px 110px 130px 90px',
-    alignItems: 'center',
-    gap: '12px',
-    paddingTop: '12px',
-    paddingBottom: '12px',
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: tokens.colorNeutralStroke2,
-    cursor: 'pointer',
-    minWidth: '680px',
-    ':hover': {
-      backgroundColor: tokens.colorNeutralBackground1Hover,
-    },
-  },
-  tableHeader: {
-    fontWeight: 700,
-    fontSize: '12px',
-    color: tokens.colorNeutralForeground3,
-    textTransform: 'uppercase',
-    cursor: 'default',
-    ':hover': {
-      backgroundColor: 'transparent',
-    },
-  },
-  sidePanel: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '14px',
-  },
-  panelCard: {
-    borderRadius: '12px',
-    paddingTop: '16px',
-    paddingBottom: '16px',
-    paddingLeft: '16px',
-    paddingRight: '16px',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: tokens.colorNeutralStroke2,
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '12px',
-  },
-  activityItem: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '2px',
-    paddingBottom: '8px',
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: tokens.colorNeutralStroke2,
-  },
-  dialogForm: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '12px',
-    marginTop: '8px',
-  },
-  dialogTwoCol: {
-    display: 'grid',
-    gridTemplateColumns: '1fr 1fr',
-    gap: '12px',
-  },
-});
+Build one model-driven app containing Power Apps custom pages.
 
-const priorityColor = (
-  p: Priority
-): 'danger' | 'warning' | 'informative' | 'subtle' => {
-  switch (p) {
-    case 'Critical':
-      return 'danger';
-    case 'High':
-      return 'warning';
-    case 'Medium':
-      return 'informative';
-    default:
-      return 'subtle';
-  }
-};
 
-const stageColor = (
-  s: Stage
-): 'subtle' | 'brand' | 'warning' | 'success' => {
-  switch (s) {
-    case 'Completed':
-      return 'success';
-    case 'Review':
-      return 'warning';
-    case 'In Progress':
-      return 'brand';
-    default:
-      return 'subtle';
-  }
-};
+Use the existing Dataverse tables and relationships exactly as provided.
 
-class PageErrorBoundary extends React.Component<
-  { children: React.ReactNode },
-  { hasError: boolean; message: string }
-> {
-  constructor(props: { children: React.ReactNode }) {
-    super(props);
-    this.state = { hasError: false, message: '' };
-  }
+When a field or relationship logical name is unavailable, use a clearly marked placeholder such as:
 
-  static getDerivedStateFromError(err: Error) {
-    return { hasError: true, message: err?.message || 'Unexpected rendering error' };
-  }
+Plain Text
+<EXISTING_LOGICAL_NAME_REQUIRED>
 
-  render() {
-    if (this.state.hasError) {
-      return (
-        <div style={{ padding: 24 }}>
-          <Card style={{ padding: 20 }}>
-            <Text weight="semibold" size={500}>
-              Unable to render page
-            </Text>
-            <Text size={300}>{this.state.message}</Text>
-          </Card>
-        </div>
-      );
-    }
-    return this.props.children;
-  }
-}
+Do not invent logical names.
 
-function PageBody(props: Props) {
-  const { dataApi, pageInput } = props;
-  const styles = useStyles();
+2. Branding and visual direction
 
-  const [items, setItems] = useState<WorkItem[]>(INITIAL_ITEMS);
-  const [activities, setActivities] = useState<ActivityEntry[]>(INITIAL_ACTIVITY);
-  const [viewMode, setViewMode] = useState<'board' | 'table'>('board');
-  const [search, setSearch] = useState('');
-  const [stageFilter, setStageFilter] = useState<Stage | 'All'>('All');
-  const [priorityFilter, setPriorityFilter] = useState<Priority | 'All'>('All');
+The application must follow a polished First Citizens India-style internal banking portal design, based on the supplied visual references.
 
-  // Create / Edit Dialog State
-  const [dialogOpen, setDialogOpen] = useState(false);
-  const [editingItem, setEditingItem] = useState<WorkItem | null>(null);
-  const [formTitle, setFormTitle] = useState('');
-  const [formDept, setFormDept] = useState('Operations');
-  const [formOwner, setFormOwner] = useState('Aarav Mehta');
-  const [formStage, setFormStage] = useState<Stage>('Backlog');
-  const [formPriority, setFormPriority] = useState<Priority>('Medium');
-  const [formProgress, setFormProgress] = useState('25');
-  const [formBudget, setFormBudget] = useState('25000');
-  const [formDueDate, setFormDueDate] = useState('2026-12-20');
-  const [formNotes, setFormNotes] = useState('');
+Branding requirements
 
-  const addActivity = (text: string) => {
-    setActivities((prev) => [
-      { id: String(Date.now()), text, time: 'Just now' },
-      ...prev.slice(0, 5),
-    ]);
-  };
+Use:
 
-  const filteredItems = useMemo(() => {
-    const q = search.trim().toLowerCase();
-    return items.filter((item) => {
-      const matchesSearch =
-        !q ||
-        item.title.toLowerCase().includes(q) ||
-        item.code.toLowerCase().includes(q) ||
-        item.owner.toLowerCase().includes(q) ||
-        item.department.toLowerCase().includes(q);
-      const matchesStage = stageFilter === 'All' || item.stage === stageFilter;
-      const matchesPriority =
-        priorityFilter === 'All' || item.priority === priorityFilter;
-      return matchesSearch && matchesStage && matchesPriority;
-    });
-  }, [items, search, stageFilter, priorityFilter]);
+FCI logo supplied as a media asset
+Product name: IRIS
+Page title: Tier 1–4 Model Annual Review Management System
+Professional banking-style layout
+Fluent UI-inspired controls
+High information density without visual clutter
+White content surfaces
+Light blue page background
+Dark blue navigation and section headers
+Clear status indicators
+Accessible color contrast
 
-  const metrics = useMemo(() => {
-    const total = items.length;
-    const completed = items.filter((i) => i.stage === 'Completed').length;
-    const critical = items.filter((i) => i.priority === 'Critical').length;
-    const totalBudget = items.reduce((sum, i) => sum + i.budget, 0);
-    const completionPct = total ? Math.round((completed / total) * 100) : 0;
-    return { total, completed, critical, totalBudget, completionPct };
-  }, [items]);
+Do not fabricate or redraw an official FCI logo. Reference the uploaded logo media control by its asset name.
 
-  const openCreateModal = () => {
-    setEditingItem(null);
-    setFormTitle('');
-    setFormDept('Operations');
-    setFormOwner('Aarav Mehta');
-    setFormStage('Backlog');
-    setFormPriority('Medium');
-    setFormProgress('20');
-    setFormBudget('30000');
-    setFormDueDate('2026-12-20');
-    setFormNotes('');
-    setDialogOpen(true);
-  };
+Suggested visual tokens
 
-  const openEditModal = (item: WorkItem) => {
-    setEditingItem(item);
-    setFormTitle(item.title);
-    setFormDept(item.department);
-    setFormOwner(item.owner);
-    setFormStage(item.stage);
-    setFormPriority(item.priority);
-    setFormProgress(String(item.progress));
-    setFormBudget(String(item.budget));
-    setFormDueDate(item.dueDate);
-    setFormNotes(item.notes);
-    setDialogOpen(true);
-  };
+Use these as starting values and make them configurable as named formulas or variables:
 
-  const handleSave = () => {
-    if (!formTitle.trim()) return;
-    const parsedProgress = Math.min(100, Math.max(0, Number(formProgress) || 0));
-    const parsedBudget = Math.max(0, Number(formBudget) || 0);
+Plain Text
+powerfx isn’t fully supported. Syntax highlighting is based on Plain Text.
+Set(gblColorNavy, ColorValue("#003B71"));
+Set(gblColorBlue, ColorValue("#005EB8"));
+Set(gblColorLightBlue, ColorValue("#EAF4FB"));
+Set(gblColorBorder, ColorValue("#D5E3EF"));
+Set(gblColorText, ColorValue("#1F2937"));
+Set(gblColorMuted, ColorValue("#64748B"));
+Set(gblColorSuccess, ColorValue("#107C10"));
+Set(gblColorWarning, ColorValue("#D97706"));
+Set(gblColorDanger, ColorValue("#C50F1F"));
+Set(gblColorInfo, ColorValue("#0078D4"));
+Set(gblColorWhite, Color.White);
+Status colors
+Draft: neutral gray
+Owner/Developer Assessment: blue
+Validator Review: teal or medium blue
+Manager/Director Approval: purple or dark blue
+Returned to Owner/Developer: orange
+Returned to Validator: orange
+Completed: green
+Overdue: red
+Cancelled: muted red-gray
+Design standards
+Use auto-layout containers wherever possible.
+Avoid fixed pixel positioning except for small icons or overlays.
+Support desktop widths from approximately 1024 to 1920 pixels.
+Keep important actions visible without excessive scrolling.
+Use consistent 8, 12, 16, 24, and 32-pixel spacing.
+Use 6 to 10-pixel corner radius.
+Use subtle borders rather than heavy shadows.
+Provide visible hover, pressed, disabled, and focus states.
+Do not rely on color alone to communicate state.
+Include icons and text labels for important actions.
+Use accessible labels for all interactive controls.
+3. Existing user roles
 
-    if (editingItem) {
-      setItems((prev) =>
-        prev.map((it) =>
-          it.id === editingItem.id
-            ? {
-                ...it,
-                title: formTitle.trim(),
-                department: formDept.trim() || 'Operations',
-                owner: formOwner.trim() || 'Unassigned',
-                stage: formStage,
-                priority: formPriority,
-                progress: formStage === 'Completed' ? 100 : parsedProgress,
-                budget: parsedBudget,
-                dueDate: formDueDate,
-                notes: formNotes,
-              }
-            : it
-        )
-      );
-      addActivity(`Updated ${editingItem.code} (${formStage})`);
-    } else {
-      const nextNum = 125 + items.length;
-      const newCode = `OPS-${nextNum}`;
-      const created: WorkItem = {
-        id: String(Date.now()),
-        code: newCode,
-        title: formTitle.trim(),
-        department: formDept.trim() || 'Operations',
-        owner: formOwner.trim() || 'Aarav Mehta',
-        stage: formStage,
-        priority: formPriority,
-        progress: formStage === 'Completed' ? 100 : parsedProgress,
-        budget: parsedBudget,
-        dueDate: formDueDate,
-        notes: formNotes,
-      };
-      setItems((prev) => [created, ...prev]);
-      addActivity(`Created ${newCode}: ${created.title}`);
-    }
-    setDialogOpen(false);
-  };
+Role membership is stored in the existing:
 
-  const handleDelete = () => {
-    if (!editingItem) return;
-    setItems((prev) => prev.filter((it) => it.id !== editingItem.id));
-    addActivity(`Removed ${editingItem.code}`);
-    setDialogOpen(false);
-  };
+Application Users
+Application Roles
+User Role Assignments
 
-  const advanceStage = (e: React.MouseEvent, item: WorkItem) => {
-    e.stopPropagation();
-    const idx = STAGES.indexOf(item.stage);
-    if (idx >= STAGES.length - 1) return;
-    const nextStage = STAGES[idx + 1];
-    setItems((prev) =>
-      prev.map((it) =>
-        it.id === item.id
-          ? {
-              ...it,
-              stage: nextStage,
-              progress: nextStage === 'Completed' ? 100 : Math.min(95, it.progress + 25),
-            }
-          : it
-      )
-    );
-    addActivity(`Moved ${item.code} → ${nextStage}`);
-  };
+Resolve the signed-in user against the existing Application Users table using the email.
 
-  const resetDemo = () => {
-    setItems(INITIAL_ITEMS);
-    setActivities(INITIAL_ACTIVITY);
-    setSearch('');
-    setStageFilter('All');
-    setPriorityFilter('All');
-  };
+Do not assume display name is unique.
 
-  // SVG Donut Calculations
-  const donutSegments = useMemo(() => {
-    const total = Math.max(1, items.length);
-    const colors: Record<Stage, string> = {
-      Backlog: '#8A8886',
-      'In Progress': '#0F6CBD',
-      Review: '#EAA300',
-      Completed: '#107C10',
-    };
-    const circumference = 2 * Math.PI * 36;
-    let offset = 0;
-    return STAGES.map((stage) => {
-      const count = items.filter((i) => i.stage === stage).length;
-      const dash = (count / total) * circumference;
-      const seg = {
-        stage,
-        count,
-        color: colors[stage],
-        dashArray: `${dash} ${circumference - dash}`,
-        dashOffset: -offset,
-      };
-      offset += dash;
-      return seg;
-    });
-  }, [items]);
+Administrator
+Responsibilities
+Create annual reviews
+Maintain application users and role assignments
+Maintain departments
+Maintain models and model participants
+Maintain questionnaire configuration
+Monitor all reviews
+Reassign or cancel reviews where authorized
+Receive notification after final attestation
+Generate the final review document later
+UI access
+Home Dashboard
+My Reviews
+All Reviews
+Model Inventory
+Administration
+Completed Review Summary
+Workflow History
+Final document-generation action when implemented
+Model Owner / Model Developer
 
-  return (
-    <div className={styles.root}>
-      {/* Hero Banner */}
-      <div className={styles.heroBanner}>
-        <div className={styles.heroTextGroup}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-            <Text className={styles.heroTitle}>Operations Command Center</Text>
-            <Badge appearance="tint" color="informative">
-              {dataApi ? 'MDA Connected' : 'POC Mock Mode'}
-            </Badge>
-            {pageInput?.recordId && (
-              <Badge appearance="filled" color="success">
-                Context: {pageInput.recordId.slice(0, 8)}
-              </Badge>
-            )}
-          </div>
-          <Text className={styles.heroSubtitle}>
-            Interactive Generative Page POC • Click any card to inspect, advance stages, or add records
-          </Text>
-        </div>
+Treat Model Owner and Model Developer as interchangeable first-line roles.
 
-        <div className={styles.heroActions}>
-          <Button
-            appearance="secondary"
-            icon={<ArrowClockwiseRegular />}
-            onClick={resetDemo}
-          >
-            Reset POC
-          </Button>
-          <Button
-            appearance="primary"
-            icon={<AddRegular />}
-            onClick={openCreateModal}
-          >
-            New Initiative
-          </Button>
-        </div>
-      </div>
+Responsibilities
+Review model information
+Complete the assigned questionnaire
+Provide comments
+Upload supporting evidence
+Correct returned work
+Attest and submit the assessment
+UI actions
+Save Draft
+Submit Assessment
+Upload Evidence
+View Return Comments
+View Workflow History
+MRM Validator
+Responsibilities
+Review first-line responses independently
+Record agreement or disagreement
+Enter independent responses and rationale
+Review evidence
+Create findings
+Return the review to the Developer
+Approve validation and route to final approval
+UI actions
+Save Validation Draft
+Create Finding
+Approve Validation
+Return to Developer
+Upload Evidence
+View Workflow History
+Validation Manager / Validation Director
 
-      {/* Bento KPI Row */}
-      <div className={styles.kpiGrid}>
-        <Card
-          className={mergeClasses(
-            styles.kpiCard,
-            stageFilter === 'All' && priorityFilter === 'All' && styles.kpiCardActive
-          )}
-          onClick={() => {
-            setStageFilter('All');
-            setPriorityFilter('All');
-          }}
-        >
-          <div className={styles.kpiMeta}>
-            <span className={styles.kpiLabel}>Active Initiatives</span>
-            <span className={styles.kpiValue}>{metrics.total}</span>
-            <Badge appearance="tint" color="brand" size="small">
-              View All
-            </Badge>
-          </div>
-          <svg width="64" height="36" viewBox="0 0 64 36" aria-hidden="true">
-            <polyline
-              fill="none"
-              stroke={tokens.colorBrandForeground1}
-              strokeWidth="3"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              points="2,30 14,22 26,25 38,14 50,16 62,6"
-            />
-          </svg>
-        </Card>
+Treat Validation Manager and Validation Director as interchangeable final-approval roles. They perform the same business function.
 
-        <Card
-          className={mergeClasses(
-            styles.kpiCard,
-            stageFilter === 'Completed' && styles.kpiCardActive
-          )}
-          onClick={() =>
-            setStageFilter(stageFilter === 'Completed' ? 'All' : 'Completed')
-          }
-        >
-          <div className={styles.kpiMeta}>
-            <span className={styles.kpiLabel}>Completion Rate</span>
-            <span className={styles.kpiValue}>{metrics.completionPct}%</span>
-            <Badge appearance="tint" color="success" size="small">
-              {metrics.completed} Completed
-            </Badge>
-          </div>
-          <CheckmarkCircleRegular
-            style={{ fontSize: 32, color: tokens.colorPaletteGreenForeground1 }}
-          />
-        </Card>
+Responsibilities
+Review first-line responses
+Review validator responses and disagreements
+Review evidence and findings
+Record section conclusions
+Enter final outcome, rationale, and summary
+Complete attestation
+Return the review to the Validator for revalidation
+UI actions
+Save Approval Draft
+Attest
+Return to Validator
+View Findings
+View Evidence
+View Workflow History
 
-        <Card
-          className={mergeClasses(
-            styles.kpiCard,
-            priorityFilter === 'Critical' && styles.kpiCardActive
-          )}
-          onClick={() =>
-            setPriorityFilter(
-              priorityFilter === 'Critical' ? 'All' : 'Critical'
-            )
-          }
-        >
-          <div className={styles.kpiMeta}>
-            <span className={styles.kpiLabel}>Critical Priority</span>
-            <span className={styles.kpiValue}>{metrics.critical}</span>
-            <Badge appearance="tint" color="danger" size="small">
-              Needs Attention
-            </Badge>
-          </div>
-          <ClockRegular
-            style={{ fontSize: 32, color: tokens.colorPaletteRedForeground1 }}
-          />
-        </Card>
+Management must not return the review directly to the Developer. Management returns it to the Validator, and the Validator decides whether Developer correction is required.
 
-        <Card className={styles.kpiCard}>
-          <div className={styles.kpiMeta}>
-            <span className={styles.kpiLabel}>Portfolio Budget</span>
-            <span className={styles.kpiValue}>
-              ${Math.round(metrics.totalBudget / 1000)}k
-            </span>
-            <Badge appearance="tint" color="informative" size="small">
-              Q4 Allocation
-            </Badge>
-          </div>
-          <svg width="64" height="36" viewBox="0 0 64 36" aria-hidden="true">
-            <rect x="6" y="18" width="8" height="14" rx="2" fill={tokens.colorBrandStroke2} />
-            <rect x="20" y="12" width="8" height="20" rx="2" fill={tokens.colorBrandStroke2} />
-            <rect x="34" y="15" width="8" height="17" rx="2" fill={tokens.colorBrandStroke1} />
-            <rect x="48" y="6" width="8" height="26" rx="2" fill={tokens.colorBrandForeground1} />
-          </svg>
-        </Card>
-      </div>
+4. Existing workflow
 
-      {/* Filter & View Switch Toolbar */}
-      <div className={styles.toolbar}>
-        <div className={styles.toolbarLeft}>
-          <Input
-            className={styles.searchInput}
-            contentBefore={<SearchRegular />}
-            placeholder="Search code, title, owner, dept..."
-            value={search}
-            onChange={(_, data) => setSearch(data.value)}
-            aria-label="Search initiatives"
-          />
-          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-            <FilterRegular />
-            <Select
-              aria-label="Filter by stage"
-              value={stageFilter}
-              onChange={(_, data) => setStageFilter(data.value as Stage | 'All')}
-            >
-              <option value="All">All Stages</option>
-              {STAGES.map((s) => (
-                <option key={s} value={s}>
-                  {s}
-                </option>
-              ))}
-            </Select>
-            <Select
-              aria-label="Filter by priority"
-              value={priorityFilter}
-              onChange={(_, data) =>
-                setPriorityFilter(data.value as Priority | 'All')
-              }
-            >
-              <option value="All">All Priorities</option>
-              <option value="Critical">Critical</option>
-              <option value="High">High</option>
-              <option value="Medium">Medium</option>
-              <option value="Low">Low</option>
-            </Select>
-          </div>
-        </div>
+The UI must enforce this workflow.
 
-        <TabList
-          selectedValue={viewMode}
-          onTabSelect={(_, data) =>
-            setViewMode(data.value as 'board' | 'table')
-          }
-        >
-          <Tab value="board">Kanban Board</Tab>
-          <Tab value="table">Grid View</Tab>
-        </TabList>
-      </div>
+Stage A: Owner/Developer Assessment
 
-      {/* Main Content + Side Analytics */}
-      <div className={styles.workspaceGrid}>
-        <div>
-          {viewMode === 'board' ? (
-            <div className={styles.kanbanBoard}>
-              {STAGES.map((stage) => {
-                const colItems = filteredItems.filter((i) => i.stage === stage);
-                return (
-                  <div key={stage} className={styles.kanbanColumn}>
-                    <div className={styles.columnHeader}>
-                      <Text weight="semibold" size={300}>
-                        {stage}
-                      </Text>
-                      <Badge appearance="filled" color={stageColor(stage)}>
-                        {colItems.length}
-                      </Badge>
-                    </div>
+Available actions:
 
-                    {colItems.length === 0 ? (
-                      <Text
-                        size={200}
-                        style={{
-                          color: tokens.colorNeutralForeground4,
-                          textAlign: 'center',
-                          marginTop: 24,
-                        }}
-                      >
-                        No matching items
-                      </Text>
-                    ) : (
-                      colItems.map((item) => (
-                        <Card
-                          key={item.id}
-                          className={styles.itemCard}
-                          onClick={() => openEditModal(item)}
-                        >
-                          <div className={styles.cardTopRow}>
-                            <Text
-                              size={200}
-                              weight="semibold"
-                              style={{ color: tokens.colorBrandForeground1 }}
-                            >
-                              {item.code}
-                            </Text>
-                            <Badge
-                              size="small"
-                              appearance="tint"
-                              color={priorityColor(item.priority)}
-                            >
-                              {item.priority}
-                            </Badge>
-                          </div>
+Submit Assessment
 
-                          <Text weight="semibold" size={300}>
-                            {item.title}
-                          </Text>
+Submit changes Review Status to:
 
-                          <Text
-                            size={200}
-                            style={{ color: tokens.colorNeutralForeground3 }}
-                          >
-                            {item.department} • ${item.budget.toLocaleString()}
-                          </Text>
+Validator Review
 
-                          <div>
-                            <div
-                              style={{
-                                display: 'flex',
-                                justifyContent: 'space-between',
-                                marginBottom: 4,
-                              }}
-                            >
-                              <Text size={100}>Progress</Text>
-                              <Text size={100} weight="semibold">
-                                {item.progress}%
-                              </Text>
-                            </div>
-                            <ProgressBar value={item.progress / 100} />
-                          </div>
+The existing Dataverse-triggered flow then:
 
-                          <div className={styles.cardFooter}>
-                            <div
-                              style={{
-                                display: 'flex',
-                                alignItems: 'center',
-                                gap: 6,
-                              }}
-                            >
-                              <Avatar name={item.owner} size={24} color="colorful" />
-                              <Text size={200}>{item.owner.split(' ')[0]}</Text>
-                            </div>
+Updates Current Stage
+Assigns the Validator
+Creates Workflow History
+Sends notification where configured
+Stage B: Validator Review
 
-                            {item.stage !== 'Completed' && (
-                              <Tooltip
-                                content="Advance to next stage"
-                                relationship="label"
-                              >
-                                <Button
-                                  size="small"
-                                  appearance="subtle"
-                                  icon={<ChevronRightRegular />}
-                                  aria-label={`Advance ${item.code}`}
-                                  onClick={(e) => advanceStage(e, item)}
-                                />
-                              </Tooltip>
-                            )}
-                          </div>
-                        </Card>
-                      ))
-                    )}
-                  </div>
-                );
-              })}
-            </div>
-          ) : (
-            <Card className={styles.tableCard}>
-              <div className={mergeClasses(styles.tableRow, styles.tableHeader)}>
-                <span>Code</span>
-                <span>Initiative</span>
-                <span>Owner</span>
-                <span>Priority</span>
-                <span>Stage</span>
-                <span>Progress</span>
-              </div>
-              {filteredItems.map((item) => (
-                <div
-                  key={item.id}
-                  className={styles.tableRow}
-                  onClick={() => openEditModal(item)}
-                >
-                  <Text
-                    weight="semibold"
-                    size={200}
-                    style={{ color: tokens.colorBrandForeground1 }}
-                  >
-                    {item.code}
-                  </Text>
-                  <div style={{ display: 'flex', flexDirection: 'column' }}>
-                    <Text weight="semibold" size={300}>
-                      {item.title}
-                    </Text>
-                    <Text
-                      size={200}
-                      style={{ color: tokens.colorNeutralForeground3 }}
-                    >
-                      {item.department} • Due {item.dueDate}
-                    </Text>
-                  </div>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Avatar name={item.owner} size={24} color="colorful" />
-                    <Text size={200}>{item.owner}</Text>
-                  </div>
-                  <Badge appearance="tint" color={priorityColor(item.priority)}>
-                    {item.priority}
-                  </Badge>
-                  <Badge appearance="filled" color={stageColor(item.stage)}>
-                    {item.stage}
-                  </Badge>
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                    <Text size={200} weight="semibold">
-                      {item.progress}%
-                    </Text>
-                    <EditRegular style={{ fontSize: 14, opacity: 0.6 }} />
-                  </div>
-                </div>
-              ))}
-            </Card>
-          )}
-        </div>
+Available actions:
 
-        {/* Right Side Insights & Activity Panel */}
-        <div className={styles.sidePanel}>
-          <Card className={styles.panelCard}>
-            <Text weight="semibold" size={400}>
-              Stage Distribution
-            </Text>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
-              <svg width="96" height="96" viewBox="0 0 96 96" aria-label="Stage breakdown chart">
-                <g transform="rotate(-90 48 48)">
-                  {donutSegments.map((seg) => (
-                    <circle
-                      key={seg.stage}
-                      cx="48"
-                      cy="48"
-                      r="36"
-                      fill="transparent"
-                      stroke={seg.color}
-                      strokeWidth="12"
-                      strokeDasharray={seg.dashArray}
-                      strokeDashoffset={seg.dashOffset}
-                    />
-                  ))}
-                </g>
-                <text
-                  x="48"
-                  y="52"
-                  textAnchor="middle"
-                  fontSize="16"
-                  fontWeight="700"
-                  fill={tokens.colorNeutralForeground1}
-                >
-                  {items.length}
-                </text>
-              </svg>
+Approve Validation
+Return to Developer
 
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
-                {donutSegments.map((seg) => (
-                  <div
-                    key={seg.stage}
-                    style={{ display: 'flex', alignItems: 'center', gap: 8 }}
-                  >
-                    <span
-                      style={{
-                        width: 10,
-                        height: 10,
-                        borderRadius: '50%',
-                        backgroundColor: seg.color,
-                        display: 'inline-block',
-                      }}
-                    />
-                    <Text size={200}>
-                      {seg.stage}: <strong>{seg.count}</strong>
-                    </Text>
-                  </div>
-                ))}
-              </div>
-            </div>
-          </Card>
 
-          <Card className={styles.panelCard}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-              <CalendarRegular />
-              <Text weight="semibold" size={400}>
-                Live Activity Feed
-              </Text>
-            </div>
-            {activities.map((act) => (
-              <div key={act.id} className={styles.activityItem}>
-                <Text size={200}>{act.text}</Text>
-                <Text
-                  size={100}
-                  style={{ color: tokens.colorNeutralForeground3 }}
-                >
-                  {act.time}
-                </Text>
-              </div>
-            ))}
-          </Card>
-        </div>
-      </div>
+Approve Validation changes Review Status to:
 
-      {/* Create / Edit Modal Dialog */}
-      <Dialog
-        open={dialogOpen}
-        onOpenChange={(_, data) => setDialogOpen(data.open)}
-      >
-        <DialogSurface>
-          <DialogBody>
-            <DialogTitle
-              action={
-                <Button
-                  appearance="subtle"
-                  aria-label="Close dialog"
-                  icon={<DismissRegular />}
-                  onClick={() => setDialogOpen(false)}
-                />
-              }
-            >
-              {editingItem ? `Edit ${editingItem.code}` : 'Create New Initiative'}
-            </DialogTitle>
-            <DialogContent>
-              <div className={styles.dialogForm}>
-                <Field label="Title" required>
-                  <Input
-                    value={formTitle}
-                    onChange={(_, d) => setFormTitle(d.value)}
-                    placeholder="Enter initiative title..."
-                  />
-                </Field>
 
-                <div className={styles.dialogTwoCol}>
-                  <Field label="Department">
-                    <Input
-                      value={formDept}
-                      onChange={(_, d) => setFormDept(d.value)}
-                    />
-                  </Field>
-                  <Field label="Owner">
-                    <Input
-                      value={formOwner}
-                      onChange={(_, d) => setFormOwner(d.value)}
-                    />
-                  </Field>
-                </div>
+Manager/Director Approval
 
-                <div className={styles.dialogTwoCol}>
-                  <Field label="Stage">
-                    <Select
-                      value={formStage}
-                      onChange={(_, d) => setFormStage(d.value as Stage)}
-                    >
-                      {STAGES.map((s) => (
-                        <option key={s} value={s}>
-                          {s}
-                        </option>
-                      ))}
-                    </Select>
-                  </Field>
-                  <Field label="Priority">
-                    <Select
-                      value={formPriority}
-                      onChange={(_, d) => setFormPriority(d.value as Priority)}
-                    >
-                      <option value="Critical">Critical</option>
-                      <option value="High">High</option>
-                      <option value="Medium">Medium</option>
-                      <option value="Low">Low</option>
-                    </Select>
-                  </Field>
-                </div>
+The existing flow then:
 
-                <div className={styles.dialogTwoCol}>
-                  <Field label="Progress (%)">
-                    <Input
-                      type="number"
-                      min={0}
-                      max={100}
-                      value={formProgress}
-                      onChange={(_, d) => setFormProgress(d.value)}
-                    />
-                  </Field>
-                  <Field label="Budget ($)">
-                    <Input
-                      type="number"
-                      min={0}
-                      value={formBudget}
-                      onChange={(_, d) => setFormBudget(d.value)}
-                    />
-                  </Field>
-                </div>
+Updates Current Stage
+Assigns the model’s Validation Manager or Validation Director
+Creates Workflow History
+Sends notification
 
-                <Field label="Target Due Date">
-                  <Input
-                    type="date"
-                    value={formDueDate}
-                    onChange={(_, d) => setFormDueDate(d.value)}
-                  />
-                </Field>
+Return to Developer changes Review Status to:
 
-                <Field label="Notes">
-                  <Textarea
-                    rows={3}
-                    value={formNotes}
-                    onChange={(_, d) => setFormNotes(d.value)}
-                    placeholder="Add context or action items..."
-                  />
-                </Field>
-              </div>
-            </DialogContent>
-            <DialogActions>
-              {editingItem && (
-                <Button
-                  appearance="subtle"
-                  icon={<DeleteRegular />}
-                  onClick={handleDelete}
-                  style={{ marginRight: 'auto', color: tokens.colorPaletteRedForeground1 }}
-                >
-                  Delete
-                </Button>
-              )}
-              <Button appearance="secondary" onClick={() => setDialogOpen(false)}>
-                Cancel
-              </Button>
-              <Button appearance="primary" onClick={handleSave}>
-                {editingItem ? 'Save Changes' : 'Create Item'}
-              </Button>
-            </DialogActions>
-          </DialogBody>
-        </DialogSurface>
-      </Dialog>
-    </div>
-  );
-}
+Returned to Owner/Developer
 
-const GeneratedComponent = (props: Props) => (
-  <PageErrorBoundary>
-    <PageBody {...props} />
-  </PageErrorBoundary>
+The existing flow then:
+
+Returns Current Stage to Owner/Developer Assessment
+Assigns the model’s Model Developer
+Creates Workflow History
+Sends notification
+Stage C: Manager/Director Approval
+
+Available actions:
+
+Attest
+Return to Validator
+
+
+Attest changes Review Status to:
+
+Completed
+
+The existing flow then:
+
+Updates Current Stage to Completed
+Assigns the Administrator
+Creates Workflow History
+Sends the Administrator a notification that the review is ready for document generation
+
+Return to Validator changes Review Status to:
+
+Returned to Validator
+
+The existing flow then:
+
+Returns Current Stage to Validator Review
+Assigns the existing Assigned Validator
+Creates Workflow History
+Sends notification
+Stage D: Completed
+Entire review becomes read-only.
+Users can view responses, findings, evidence, conclusions, attestations, and workflow history.
+Administrator can later generate the final Word document and store it in SharePoint.
+Document generation is out of scope for the current UI iteration, but the UI should reserve space for the future action.
+5. Existing choice values
+
+Use the existing values below.
+
+Review Status: cra2f_reviewstatus
+Plain Text
+Draft = 825790000
+Owner/Developer Assessment = 825790001
+Validator Review = 825790002
+Manager/Director Approval = 825790003
+Returned to Owner/Developer = 825790004
+Returned to Validator = 825790005
+Completed = 825790006
+Cancelled = 825790007
+Reopened = 825790008
+Current Stage: cra2f_currentstage
+Plain Text
+Owner/Developer Assessment = 825790000
+Validator Review = 825790001
+Manager/Director Approval = 825790002
+Draft = 825790003
+Completed = 825790004
+
+The UI should use labels rather than displaying numeric values.
+
+6. Existing data sources
+
+Use the existing tables only:
+
+Annual Reviews
+Workflow History
+Models
+Review Responses
+Findings
+User Role Assignments
+Review Questions
+Departments
+Application Users
+Application Roles
+Model Types
+Model Categories
+Question Categories
+Questions
+Response Choices
+Model Tier Applicability
+Review Question Context
+Review Response Selections
+Document Attachments
+Attestations
+Section Conclusions
+
+Important established relationships include:
+
+Annual Review → Model
+Annual Review → Current Assignee
+Annual Review → Assigned Validator
+Model → Model Owner
+Model → Model Developer
+Model → Validation Manager
+Model → Validation Director
+Review Responses → Annual Review / Review Question
+Findings → Annual Review
+Workflow History → Annual Review
+Workflow History → Performed By
+Document Attachments → Annual Review or Finding
+Attestations → Annual Review
+Section Conclusions → Annual Review and section/category
+
+Use the existing relationship names in the environment. Do not create replacements.
+
+7. Application navigation
+
+Build a reusable, consistent shell rather than one app per screen.
+
+Main navigation
+Home
+My Reviews
+All Reviews
+Models
+Administration
+Review workspace navigation
+
+Inside a selected review, use a secondary left navigation or tab navigation:
+
+Review Overview
+Model Details
+Owner/Developer Assessment
+Validator Review
+Findings
+Documents
+Manager/Director Approval
+Completed Summary
+Workflow History
+
+Only show sections relevant to the current stage and user role. Completed Summary and Workflow History remain available after completion.
+
+Administration navigation
+Administration Home
+Users and Roles
+Departments
+Models and Participants
+Questionnaire Configuration
+Question Categories
+Response Choices
+Tier Applicability
+8. Global application behavior
+On application start
+
+Implement initialization logic that:
+
+Resolves the signed-in user.
+Finds the corresponding Application User row.
+Retrieves active role assignments.
+Stores current Application User ID.
+Stores a collection of application roles.
+Sets role booleans such as:
+Plain Text
+powerfx isn’t fully supported. Syntax highlighting is based on Plain Text.
+Set(gblIsAdministrator, "Administrator" in colCurrentUserRoles.RoleName);
+Set(gblIsFirstLine, CountIf(colCurrentUserRoles, RoleName in ["Model Owner", "Model Developer"]) > 0);
+Set(gblIsValidator, "MRM Validator" in colCurrentUserRoles.RoleName);
+Set(
+gblIsApprover,
+CountIf(
+colCurrentUserRoles,
+RoleName in ["Validation Manager", "Validation Director"]
+) > 0
 );
 
-export default GeneratedComponent;
+Adjust formula syntax to the actual columns. Do not invent column names.
+
+Sets the selected review variable when opening a review.
+Shows an access error if no active Application User or role assignment exists.
+Reusable state
+
+Use global variables only for application-level state:
+
+Plain Text
+gblCurrentApplicationUser
+gblCurrentApplicationUserId
+gblIsAdministrator
+gblIsFirstLine
+gblIsValidator
+gblIsApprover
+gblSelectedReview
+gblSelectedModel
+gblTheme
+
+Use context variables for screen-level state:
+
+Plain Text
+locIsLoading
+locShowConfirmDialog
+locShowReturnDialog
+locSelectedSection
+locValidationMessage
+locIsDirty
+9. Required custom pages and screens
+
+Do not create a completely separate custom page for every minor function. Group related screens into a manageable set of reusable custom pages.
+
+A recommended structure is:
+
+Custom Page 1: Home and Work Queues
+
+Contains:
+
+Home Dashboard
+My Reviews
+All Reviews
+
+Use internal navigation or tabs.
+
+Custom Page 2: Model Inventory
+
+Contains:
+
+Model list
+Model details
+Add/Edit model panel for authorized users
+Custom Page 3: Review Workspace
+
+Contains all review-stage sections and uses role/stage visibility.
+
+Custom Page 4: Administration
+
+Contains:
+
+Users and Roles
+Departments
+Configuration
+Questionnaire management
+Tier applicability
+10. Home Dashboard
+
+Design a polished landing page.
+
+Header
+
+Display:
+
+FCI logo
+IRIS product name
+“Tier 1–4 Model Annual Review Management System”
+Signed-in user display name
+Current application role or roles
+Notification icon
+Search box
+KPI cards
+
+Display:
+
+My Assigned Reviews
+Overdue
+Awaiting My Action
+Returned
+Completed
+Total Active Reviews, for Administrator only
+
+Each card must:
+
+Show a count
+Use an icon
+Be clickable
+Apply the correct filter to the work queue
+Include accessible text
+My Tasks
+
+Show no more than 5 to 8 priority items:
+
+Overdue items first
+Returned work second
+Items due within 7 days
+Other assigned reviews
+
+Show:
+
+Review Number
+Model Name
+Current Stage
+Due Date
+Status
+Priority indicator
+Status visualization
+
+Include one chart showing review counts by status.
+
+Prefer a simple donut or horizontal bar chart. Avoid excessive charts.
+
+Recent activity
+
+Show the latest Workflow History events relevant to the current user.
+
+Fields:
+
+Review Number
+Action
+Performed By
+Action Date
+From Stage
+To Stage
+Dashboard security
+First-line users see their assigned and returned reviews.
+Validators see validator work.
+Approvers see pending attestation work.
+Administrators see all operational metrics.
+11. My Reviews screen
+
+Build a fast work-queue experience.
+
+Tabs
+All
+Pending
+Overdue
+Returned
+Completed
+Filters
+Search
+Review Status
+Current Stage
+Model Tier
+Due Date
+Review Year
+Grid or gallery columns
+Review Number
+Model Name
+Model Tier
+Review Status
+Current Stage
+Due Date
+Current Assignee
+Action icon
+Row selection
+
+Selecting a review opens the Review Workspace and sets:
+
+Plain Text
+powerfx isn’t fully supported. Syntax highlighting is based on Plain Text.
+Set(gblSelectedReview, ThisItem);
+Empty states
+
+Provide descriptive messages such as:
+
+Plain Text
+You currently have no reviews awaiting action.
+
+Do not display an empty blank grid.
+
+12. All Reviews screen
+
+Available to Administrator and authorized oversight roles.
+
+Include:
+
+Search
+Year filter
+Tier filter
+Department filter
+Status filter
+Stage filter
+Assignee filter
+Export option if supported
+Open review action
+
+Use delegation-friendly filtering.
+
+Do not load the entire table into a local collection unless necessary.
+
+13. Model Inventory
+Model list
+
+Columns:
+
+Model ID
+Model Name
+Tier
+Type
+Category
+Department
+Model Owner
+Model Developer
+Validator
+Validation Manager
+Validation Director
+Status
+Model details
+
+Use a summary header and tabs:
+
+Overview
+Participants
+Annual Reviews
+Documents
+Administrator actions
+Add Model
+Edit Model
+Create Annual Review
+
+Use the existing Models and Annual Reviews tables.
+
+When creating a review, select an active model and use the existing review-initiation process. Do not implement questionnaire snapshot creation in the UI if an existing backend process already handles it.
+
+14. Review Workspace
+
+This is the primary working interface.
+
+Header
+
+Display:
+
+Review Number
+Model Name
+Tier
+Review Year
+Due Date
+Status badge
+Current Stage
+Current Assignee
+Back button
+Refresh button
+Progress indicator
+
+Display four stages:
+
+Owner/Developer Assessment
+Validator Review
+Manager/Director Approval
+Completed
+
+Rules:
+
+Completed stages use green and a check icon.
+Current stage uses blue and a highlighted indicator.
+Future stages use gray.
+Returned status uses orange and a return icon.
+The indicator must be calculated from Current Stage and Review Status.
+Action bar
+
+Display only valid actions for the user and current state.
+
+Examples:
+
+Owner/Developer Assessment
+Save Draft
+Submit Assessment
+Validator Review
+Save Validation Draft
+Create Finding
+Approve Validation
+Return to Developer
+Manager/Director Approval
+Save Approval Draft
+Attest
+Return to Validator
+Completed
+No edit actions
+Administrator placeholder: Generate Document
+
+Disable actions while records are saving.
+
+Use confirmation dialogs for submit, approve, return, and attest.
+
+15. Model Details section
+
+Display read-only model data in grouped cards.
+
+Model identification
+Model Name
+Model ID
+Tier
+Type
+Category
+Department
+Participants
+Model Owner
+Model Developer
+Validator
+Validation Manager
+Validation Director
+Review context
+Review Year
+Due Date
+Prior Review
+Current Stage
+Current Assignee
+
+Use two or three responsive columns.
+
+16. Owner/Developer Assessment section
+Layout
+
+Use:
+
+Left category navigation
+Main questionnaire panel
+Sticky action bar or footer
+Progress count
+
+Example:
+
+Plain Text
+12 of 18 required questions completed
+Question card
+
+Each question card should show:
+
+Question sequence
+Question text
+Required indicator
+Help text or review context
+Existing model/prior-review information
+Response control
+Comments
+Evidence count
+Validation message
+Response controls
+
+Render the correct input based on the existing response configuration:
+
+Yes/No
+Agree/Disagree
+Dropdown
+Multi-select
+Free text
+Date
+Numeric
+
+Use existing Response Choices and Review Response Selections.
+
+Save Draft
+
+Save only changed responses.
+
+Show a non-blocking success notification.
+
+Submit Assessment
+
+Before submission:
+
+Confirm every required response exists.
+Confirm required comments are present.
+Confirm required evidence exists where configured.
+Confirm attestation checkbox.
+Show a summary of incomplete items.
+Do not submit if validation fails.
+
+On confirmation, call the existing JavaScript or established status-transition logic that updates Review Status to Validator Review.
+
+After submission:
+
+Refresh the review.
+Make first-line inputs read-only.
+Show success message.
+17. Validator Review section
+Comparison layout
+
+For each question display:
+
+Left or upper panel
+Question
+Owner/Developer response
+Owner/Developer comments
+Evidence links
+Right or lower panel
+Validator agreement
+Validator response
+Validator rationale
+Exception indicator
+Create Finding action
+
+Keep first-line values read-only.
+
+Validator progress
+
+Show:
+
+Questions reviewed
+Agreements
+Disagreements
+Open findings
+Required rationale missing
+Return to Developer
+
+Open a modal requiring:
+
+Return comments
+Optional affected section or questions
+Confirmation
+
+Do not permit an empty return reason.
+
+After confirmation, invoke the existing Return to Developer action.
+
+Approve Validation
+
+Validate:
+
+Every required question reviewed
+Rationale entered for disagreements
+Required findings recorded
+Validator attestation completed
+
+Then invoke the existing Approve Validation action.
+
+18. Findings section
+Findings grid
+
+Columns:
+
+Finding Number
+Title
+Risk Rating
+Owner
+Target Date
+Status
+Related Question
+Days Overdue
+Action
+Finding form
+
+Fields:
+
+Title
+Description
+Related question or section
+Risk rating
+Finding owner
+Target date
+Status
+Management response
+Remediation evidence
+Validator closure conclusion
+
+Respect the existing Findings schema.
+
+Visual rules
+High risk: red badge
+Medium risk: amber badge
+Low risk: blue or green badge
+Overdue: red text and warning icon
+Closed: green badge
+19. Documents section
+
+Documents are stored in SharePoint while metadata remains in Document Attachments.
+
+UI functions
+Upload Document
+View Document
+Download Document
+Filter by document type
+Display linked review, question, or finding
+Show uploader and uploaded date
+Columns
+File Name
+Document Type
+Linked To
+Uploaded By
+Uploaded Date
+Action
+
+Use existing document metadata and SharePoint references.
+
+Do not implement final report generation in this iteration.
+
+20. Manager/Director Approval section
+
+The same screen supports both Validation Manager and Validation Director.
+
+Summary cards
+
+Display:
+
+Total questions
+Validator agreements
+Disagreements
+Open findings
+High-risk findings
+Missing evidence
+Return count
+Section conclusions
+
+Group conclusions by question category or review section.
+
+For each section show:
+
+Section name
+First-line summary
+Validator conclusion
+Finding count
+Final conclusion
+Final rationale
+Final approval panel
+
+Capture:
+
+Final Outcome
+Final Rationale
+Executive Summary
+Attestation checkbox
+Attestation date
+Attesting role
+Attest action
+
+Validate:
+
+Every required section conclusion completed
+Final outcome selected
+Final rationale provided
+Executive summary provided
+Required findings reviewed
+Attestation checked
+
+Invoke the existing Attest JavaScript action.
+
+Return to Validator
+
+Require return comments.
+
+Invoke the existing Return to Validator JavaScript action.
+
+Do not show Return to Developer.
+
+21. Completed Review Summary
+
+The completed review is fully read-only.
+
+Tabs:
+
+Summary
+Responses
+Validator Review
+Findings
+Section Conclusions
+Documents
+Attestations
+Workflow History
+Summary
+
+Display:
+
+Review identification
+Model details
+Final outcome
+Final rationale
+Executive summary
+Completion date
+Final attestor
+Finding summary
+Document generation status placeholder
+
+Administrator-only future button:
+
+Plain Text
+Generate Final Document
+
+Do not implement the flow yet.
+
+22. Workflow History
+
+Use a timeline-style presentation.
+
+Each event should show:
+
+Action
+Action date
+Performed by
+Acting role
+From stage
+To stage
+Comments
+
+Sort newest first by default, with an option to show oldest first.
+
+Use icons for:
+
+Created
+Assigned
+Submitted
+Approved
+Returned
+Attested
+Completed
+Reopened
+Cancelled
+
+The timeline is read-only.
+
+23. Administration experience
+Administration Home
+
+Display cards for:
+
+Users and Roles
+Departments
+Model Configuration
+Questionnaire Configuration
+Response Choices
+Tier Applicability
+System Reports
+Users and Roles
+
+Tabs:
+
+Application Users
+Application Roles
+User Role Assignments
+
+Provide:
+
+Search
+Status filter
+Add/Edit actions
+Active/inactive status
+Effective dates
+Departments
+
+Provide:
+
+Department name
+Department code
+Status
+Add/Edit actions
+Model Configuration
+
+Tabs:
+
+Models
+Model Types
+Model Categories
+Questionnaire Configuration
+
+Tabs:
+
+Question Categories
+Questions
+Response Choices
+Tier Applicability
+
+Provide ordering and active/inactive controls.
+
+Prevent destructive changes to configuration already used by existing reviews. Historical review snapshots must remain unchanged.
+
+24. Role-based visibility rules
+
+Create a centralized role/stage decision model instead of scattering inconsistent formulas.
+
+Example action visibility logic
+Submit Assessment
+
+Visible when:
+
+User is Model Owner or Model Developer for the selected Model
+Current Stage is Owner/Developer Assessment
+Review Status is Owner/Developer Assessment or Returned to Owner/Developer
+Review is not Completed or Cancelled
+Approve Validation
+
+Visible when:
+
+User is the Assigned Validator or current assignee with Validator role
+Current Stage is Validator Review
+Review Status is Validator Review or Returned to Validator
+Return to Developer
+
+Same authorization as Approve Validation.
+
+Attest
+
+Visible when:
+
+User is the model’s Validation Manager or Validation Director
+Current Stage is Manager/Director Approval
+Review Status is Manager/Director Approval
+Return to Validator
+
+Same authorization as Attest.
+
+Generate Document
+
+Visible when:
+
+User is Administrator
+Current Stage is Completed
+Review Status is Completed
+
+Provide exact Power Fx formula patterns using the actual existing columns where known. Clearly identify placeholders where logical names must be supplied.
+
+25. Editability rules
+Draft first-line stage
+
+Owner/Developer response fields are editable only by the assigned Owner or Developer.
+
+Validator stage
+First-line responses are read-only.
+Validator response fields are editable by the assigned Validator.
+Finding actions are available to the Validator.
+Manager/Director stage
+First-line and Validator responses are read-only.
+Section conclusions and final approval fields are editable by the assigned Manager or Director.
+Completed stage
+
+Everything is read-only except permitted Administrator operational actions.
+
+Returned work
+
+Only the role receiving the returned work can edit that role’s section.
+
+Do not unlock unrelated submitted content.
+
+26. Validation and error handling
+
+Implement:
+
+Field-level validation
+Required-question summaries
+Confirmation dialogs
+Loading indicators
+Empty states
+Access-denied state
+Missing-assignment state
+Missing-model-configuration state
+Save failure handling
+Duplicate-submit prevention
+
+
+For workflow actions, disable the button immediately after confirmation and keep it disabled until the operation finishes or fails.
+
+27. Performance requirements
+Use delegable Dataverse filters.
+Avoid loading all reviews into collections.
+Load data required for the selected review only.
+Use Concurrent() for independent initialization queries.
+Use With() to improve formula readability.
+Avoid repeated LookUp calls inside gallery templates.
+Do not refresh every table after each save.
+Refresh only affected data sources.
+Use pagination or lazy loading for long review histories and document lists.
+Use indexed and existing key columns for searches where possible.
+28. Required output from the LLM
+
+Produce the implementation in this exact order:
+
+Part 1: Application information architecture
+
+Provide:
+
+Recommended custom-page grouping
+Main navigation hierarchy
+Review workspace navigation
+Administration navigation
+Part 2: Reusable visual components
+
+Define:
+
+App header
+Main navigation
+Page title bar
+Status badge
+KPI card
+Filter bar
+Data grid row
+Progress indicator
+Question card
+Finding card
+Timeline event
+Confirmation dialog
+Empty state
+Loading state
+
+For each component provide:
+
+Control type
+Child controls
+Key properties
+Inputs
+Outputs
+Styling
+Accessibility behavior
+Part 3: Screen-by-screen build specifications
+
+For every screen provide:
+
+Screen purpose
+Authorized roles
+Data sources
+Layout hierarchy
+Containers and controls
+Galleries and forms
+Visible fields
+User actions
+Visibility rules
+DisplayMode rules
+Navigation formulas
+Save formulas
+Empty states
+Error behavior
+Part 4: Power Fx formulas
+
+Provide copyable Power Fx for:
+
+User initialization
+Role resolution
+Dashboard counts
+My Reviews filtering
+Search and filter logic
+Opening a selected review
+Stage-based navigation
+Status badges
+Action visibility
+Editability
+Required-response validation
+Draft saving
+Confirmation dialogs
+Refresh behavior
+
+Use placeholders only where actual schema metadata is not supplied.
+
+Part 5: Existing JavaScript command integration
+
+Show how custom-page buttons should invoke or coordinate with the existing status-transition approach for:
+
+Submit Assessment
+Approve Validation
+Return to Developer
+Attest
+Return to Validator
+
+Do not introduce HTTP-triggered flows.
+
+If direct JavaScript invocation from a custom page is inappropriate, give the supported Power Apps alternative using Dataverse updates while preserving the established pattern:
+
+Plain Text
+UI updates Review Status
+→ Dataverse-triggered flow performs routing, history, and notification
+Part 6: UX style guide
+
+Provide:
+
+Color tokens
+Typography
+Spacing
+Container rules
+Card styles
+Button hierarchy
+Status styles
+Icon recommendations
+Accessibility requirements
+Responsive behavior
+Part 7: Build sequence
+
+Provide a practical implementation sequence:
+
+App shell and branding
+User and role initialization
+Dashboard
+My Reviews
+Review Workspace shell
+Owner/Developer Assessment
+Validator Review
+Findings
+Manager/Director Approval
+Completed Summary
+Workflow History
+Documents
+Administration
+Security and visibility refinement
+End-to-end testing
+UI polish
+
+For each stage provide:
+
+Deliverable
+Dependencies
+Test criteria
+29. Expected quality
+
+The resulting design must:
+
+Look close to the supplied FCI reference screens
+Be implementable in Power Apps Studio
+Use one coherent app experience
+Reuse existing Dataverse tables
+Respect role independence
+Preserve the implemented workflow
+Avoid speculative schema changes
+Provide copyable Power Fx
+Include detailed control-level configuration
+Remain maintainable by a Power Platform team
+Be polished enough for a hackathon demonstration
+Be suitable for later production hardening
+
+Do not return only conceptual recommendations or wireframes. Return a build-ready Power Apps UI specification with control hierarchy, formulas, responsive behavior, role logic, and implementation steps.
