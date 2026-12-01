@@ -11,52 +11,41 @@ import {
   MessageBarTitle,
   Select,
   Spinner,
-  Tab,
-  TabList,
   Text,
-  Tooltip,
   makeStyles,
   mergeClasses,
 } from '@fluentui/react-components';
 import {
-  AlertRegular,
   AppsListRegular,
   ArrowClockwiseRegular,
-  ArrowRightRegular,
-  ArrowUndoRegular,
-  CheckmarkCircleRegular,
-  ClockRegular,
+  ArrowDownloadRegular,
+  ChevronLeftRegular,
+  ChevronRightRegular,
   DocumentTextRegular,
-  ErrorCircleRegular,
-  FilterRegular,
-  FolderOpenRegular,
-  HistoryRegular,
+  FilterDismissRegular,
   HomeRegular,
   OpenRegular,
   PersonRegular,
   SearchRegular,
   SettingsRegular,
   ShieldCheckmarkRegular,
+  WarningRegular,
 } from '@fluentui/react-icons';
 
 // ============================================================================
-// CONFIGURATION (Update Page GUIDs & Web Resource URLs as you create pages)
+// CONFIGURATION (Paste Page GUIDs from App Designer as you create pages)
 // ============================================================================
-const SHAREPOINT_LIBRARY_URL =
-  'https://firstcitizens.sharepoint.com/sites/MRMFCI/Shared%20Documents/Forms/All%20items.aspx';
-
 const FCI_LOGO_WEBRESOURCE = ''; // e.g. '/WebResources/cra2f_fci_logo.png'
-const HERO_BANNER_WEBRESOURCE = ''; // e.g. '/WebResources/cra2f_hero_building.jpg'
 
 const PAGE_IDS = {
-  allReviews: '',
+  homeAndMyReviews: '',
   modelInventory: '',
   reviewWorkspace: '',
   administration: '',
 };
 
 // ============================================================================
-// BRAND TOKENS (From FCI IRIS Design Spec)
+// BRAND TOKENS
 // ============================================================================
 const BRAND = {
   navy: '#003B71',
@@ -68,13 +57,9 @@ const BRAND = {
   success: '#107C10',
   warning: '#D97706',
   danger: '#C50F1F',
-  info: '#0078D4',
   white: '#FFFFFF',
 };
 
-// ============================================================================
-// CHOICE CONSTANTS (From Existing Dataverse Schema)
-// ============================================================================
 const REVIEW_STATUS = {
   DRAFT: 825790000,
   OWNER_DEV_ASSESSMENT: 825790001,
@@ -149,72 +134,60 @@ interface AppUser {
   displayName: string;
   email: string;
   dataverseUserId: string;
-  lanId: string;
   isActive: boolean;
 }
 
-interface AppRole {
-  id: string;
-  name: string;
-}
-
 interface RoleAssignment {
-  id: string;
   userId: string;
-  roleId: string;
+  roleName: string;
   isActive: boolean;
   effectiveFrom?: string;
   effectiveTo?: string;
 }
 
-interface ModelRecord {
+interface DepartmentItem {
+  id: string;
+  name: string;
+}
+
+interface CategoryItem {
+  id: string;
+  name: string;
+}
+
+interface ModelMeta {
   id: string;
   name: string;
   inventoryId: string;
-  tierValue?: number;
   tierLabel: string;
-  ownerId: string;
-  developerId: string;
-  managerId: string;
-  directorId: string;
+  workstream: string;
+  departmentId: string;
+  departmentName: string;
+  categoryId: string;
+  categoryName: string;
 }
 
-interface AnnualReviewRecord {
+interface ReviewRow {
   id: string;
   reviewNumber: string;
   reviewYear: number;
-  dueDate?: string;
-  completionDate?: string;
-  reviewStatus: number;
-  reviewStatusLabel: string;
-  currentStage: number;
-  currentStageLabel: string;
   modelId: string;
   modelName: string;
-  modelTierLabel: string;
-  modelTierValue?: number;
+  modelInventoryId: string;
+  tierLabel: string;
+  categoryId: string;
+  categoryName: string;
+  departmentId: string;
+  departmentName: string;
+  workstream: string;
+  currentStage: number;
+  currentStageLabel: string;
+  reviewStatus: number;
+  reviewStatusLabel: string;
+  dueDate?: string;
   currentAssigneeId: string;
   currentAssigneeName: string;
-  assignedValidatorId: string;
-  isActive: boolean;
   isOverdue: boolean;
-  isDueSoon: boolean;
-  daysRemaining: number | null;
-}
-
-interface WorkflowHistoryRecord {
-  id: string;
-  name: string;
-  actionValue?: number;
-  actionLabel: string;
-  actionDate?: string;
-  fromStageLabel: string;
-  toStageLabel: string;
-  comments: string;
-  annualReviewId: string;
-  reviewNumber: string;
-  performedById: string;
-  performedByName: string;
 }
 
 // ============================================================================
@@ -245,31 +218,19 @@ function formatDateShort(iso?: string): string {
   });
 }
 
-function formatDateTimeShort(iso?: string): string {
-  if (!iso) return '—';
+function isPastDue(iso?: string, status?: number): boolean {
+  if (!iso) return false;
+  if (status === REVIEW_STATUS.COMPLETED || status === REVIEW_STATUS.CANCELLED) return false;
   const d = new Date(iso);
-  if (isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('en-GB', {
-    day: '2-digit',
-    month: 'short',
-    year: 'numeric',
-    hour: '2-digit',
-    minute: '2-digit',
-  });
-}
-
-function computeDaysRemaining(dueIso?: string): number | null {
-  if (!dueIso) return null;
-  const due = new Date(dueIso);
-  if (isNaN(due.getTime())) return null;
+  if (isNaN(d.getTime())) return false;
   const now = new Date();
   const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const startDue = new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime();
-  return Math.ceil((startDue - startToday) / (1000 * 60 * 60 * 24));
+  const startDue = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
+  return startDue < startToday;
 }
 
 function getStatusBadgeStyle(status: number, isOverdue: boolean): { bg: string; color: string; border: string } {
-  if (isOverdue && status !== REVIEW_STATUS.COMPLETED && status !== REVIEW_STATUS.CANCELLED) {
+  if (isOverdue) {
     return { bg: '#FDE7E9', color: BRAND.danger, border: '#F1AEB5' };
   }
   switch (status) {
@@ -361,22 +322,6 @@ const useStyles = makeStyles({
     alignItems: 'center',
     fontWeight: 700,
     fontSize: '14px',
-    letterSpacing: '0.3px',
-  },
-  titleGroup: {
-    display: 'flex',
-    flexDirection: 'column',
-  },
-  productRow: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '8px',
-  },
-  headerRight: {
-    display: 'flex',
-    alignItems: 'center',
-    gap: '10px',
-    flexWrap: 'wrap',
   },
   subNavBar: {
     backgroundColor: BRAND.navy,
@@ -437,76 +382,18 @@ const useStyles = makeStyles({
     marginRight: 'auto',
     boxSizing: 'border-box',
   },
-  heroBanner: {
-    borderRadius: '10px',
-    paddingTop: '22px',
-    paddingBottom: '22px',
-    paddingLeft: '28px',
-    paddingRight: '28px',
-    backgroundColor: BRAND.navy,
-    backgroundImage: `linear-gradient(120deg, ${BRAND.navy} 0%, ${BRAND.blue} 65%, #0B72C7 100%)`,
-    color: BRAND.white,
+  titleBar: {
     display: 'flex',
     flexWrap: 'wrap',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: '16px',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: '#002F5C',
-    position: 'relative',
-    overflow: 'hidden',
-  },
-  heroTagline: {
-    textAlign: 'right',
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '2px',
-  },
-  kpiGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(185px, 1fr))',
     gap: '12px',
   },
-  kpiCard: {
-    backgroundColor: BRAND.white,
-    borderRadius: '8px',
-    paddingTop: '14px',
-    paddingBottom: '14px',
-    paddingLeft: '16px',
-    paddingRight: '16px',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: BRAND.border,
-    cursor: 'pointer',
+  summaryStrip: {
     display: 'flex',
+    flexWrap: 'wrap',
+    gap: '10px',
     alignItems: 'center',
-    gap: '12px',
-    boxShadow: 'none',
-    transitionProperty: 'border-color, transform',
-    transitionDuration: '120ms',
-    ':hover': {
-      borderColor: BRAND.blue,
-      transform: 'translateY(-1px)',
-    },
-  },
-  kpiIconBox: {
-    width: '40px',
-    height: '40px',
-    borderRadius: '8px',
-    display: 'flex',
-    alignItems: 'center',
-    justifyContent: 'center',
-    flexShrink: 0,
-  },
-  mainTwoCol: {
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1.6fr) minmax(320px, 1fr)',
-    gap: '16px',
-    alignItems: 'start',
-    '@media (max-width: 1080px)': {
-      gridTemplateColumns: '1fr',
-    },
   },
   surfaceCard: {
     backgroundColor: BRAND.white,
@@ -521,21 +408,28 @@ const useStyles = makeStyles({
     boxShadow: 'none',
     display: 'flex',
     flexDirection: 'column',
-    gap: '12px',
+    gap: '14px',
   },
-  cardHeaderRow: {
-    display: 'flex',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: '10px',
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: BRAND.border,
-    paddingBottom: '8px',
-  },
-  taskRow: {
+  filterGrid: {
     display: 'grid',
-    gridTemplateColumns: '110px 1.4fr 1.1fr 100px 135px 70px',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(175px, 1fr))',
+    gap: '10px',
+    alignItems: 'end',
+  },
+  filterField: {
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '4px',
+  },
+  filterLabel: {
+    fontSize: '11px',
+    fontWeight: 600,
+    color: BRAND.muted,
+    textTransform: 'uppercase',
+  },
+  tableRow: {
+    display: 'grid',
+    gridTemplateColumns: '110px 1.4fr 75px 115px 115px 115px 1.1fr 145px 100px 120px 80px',
     alignItems: 'center',
     gap: '10px',
     paddingTop: '10px',
@@ -544,98 +438,26 @@ const useStyles = makeStyles({
     borderBottomStyle: 'solid',
     borderBottomColor: '#EEF4FA',
     cursor: 'pointer',
-    minWidth: '640px',
+    minWidth: '1160px',
     ':hover': {
       backgroundColor: '#F7FBFF',
     },
   },
-  taskHeader: {
+  tableHeader: {
     fontSize: '11px',
     fontWeight: 700,
     color: BRAND.muted,
     textTransform: 'uppercase',
     cursor: 'default',
+    borderBottomColor: BRAND.border,
     ':hover': {
       backgroundColor: 'transparent',
-    },
-  },
-  quickActionsGrid: {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(auto-fit, minmax(140px, 1fr))',
-    gap: '10px',
-  },
-  quickActionTile: {
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: BRAND.border,
-    borderRadius: '8px',
-    paddingTop: '12px',
-    paddingBottom: '12px',
-    paddingLeft: '10px',
-    paddingRight: '10px',
-    backgroundColor: '#F8FBFE',
-    cursor: 'pointer',
-    display: 'flex',
-    flexDirection: 'column',
-    alignItems: 'center',
-    gap: '6px',
-    textAlign: 'center',
-    ':hover': {
-      borderColor: BRAND.blue,
-      backgroundColor: '#EEF6FC',
-    },
-  },
-  activityRow: {
-    display: 'flex',
-    flexDirection: 'column',
-    gap: '2px',
-    paddingBottom: '8px',
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: '#EEF4FA',
-  },
-  filterBar: {
-    backgroundColor: BRAND.white,
-    borderRadius: '8px',
-    paddingTop: '12px',
-    paddingBottom: '12px',
-    paddingLeft: '16px',
-    paddingRight: '16px',
-    borderWidth: '1px',
-    borderStyle: 'solid',
-    borderColor: BRAND.border,
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '10px',
-    alignItems: 'center',
-    justifyContent: 'space-between',
-  },
-  filterControls: {
-    display: 'flex',
-    flexWrap: 'wrap',
-    gap: '8px',
-    alignItems: 'center',
-  },
-  queueRow: {
-    display: 'grid',
-    gridTemplateColumns: '115px 1.4fr 80px 1.2fr 1.1fr 105px 125px 80px',
-    alignItems: 'center',
-    gap: '10px',
-    paddingTop: '10px',
-    paddingBottom: '10px',
-    borderBottomWidth: '1px',
-    borderBottomStyle: 'solid',
-    borderBottomColor: '#EEF4FA',
-    cursor: 'pointer',
-    minWidth: '880px',
-    ':hover': {
-      backgroundColor: '#F7FBFF',
     },
   },
   statusPill: {
     display: 'inline-flex',
     alignItems: 'center',
-    gap: '5px',
+    gap: '4px',
     paddingTop: '3px',
     paddingBottom: '3px',
     paddingLeft: '8px',
@@ -647,9 +469,20 @@ const useStyles = makeStyles({
     borderStyle: 'solid',
     whiteSpace: 'nowrap',
   },
+  paginationBar: {
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '12px',
+    paddingTop: '8px',
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: BRAND.border,
+  },
   emptyState: {
-    paddingTop: '36px',
-    paddingBottom: '36px',
+    paddingTop: '40px',
+    paddingBottom: '40px',
     textAlign: 'center',
     display: 'flex',
     flexDirection: 'column',
@@ -685,7 +518,7 @@ class PageErrorBoundary extends React.Component<
   }
 
   static getDerivedStateFromError(err: Error) {
-    return { hasError: true, message: err?.message || 'Unexpected page error' };
+    return { hasError: true, message: err?.message || 'Unexpected error rendering All Reviews' };
   }
 
   render() {
@@ -694,7 +527,7 @@ class PageErrorBoundary extends React.Component<
         <div style={{ padding: 24, backgroundColor: BRAND.lightBlue, height: '100%' }}>
           <MessageBar intent="error">
             <MessageBarBody>
-              <MessageBarTitle>Unable to load IRIS Home</MessageBarTitle>
+              <MessageBarTitle>Unable to load All Reviews</MessageBarTitle>
               {this.state.message}
             </MessageBarBody>
           </MessageBar>
@@ -708,32 +541,41 @@ class PageErrorBoundary extends React.Component<
 // ============================================================================
 // MAIN PAGE COMPONENT
 // ============================================================================
-function HomeAndMyReviewsBody(props: PageProps) {
+function AllReviewsBody(props: PageProps) {
   const { dataApi, pageInput } = props;
   const styles = useStyles();
 
-  const [activeScreen, setActiveScreen] = useState<'home' | 'myReviews'>(
-    pageInput?.data?.screen === 'myReviews' ? 'myReviews' : 'home'
-  );
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [errorMsg, setErrorMsg] = useState<string>('');
   const [noticeMsg, setNoticeMsg] = useState<string>('');
 
+  // Reference Data
   const [users, setUsers] = useState<AppUser[]>([]);
-  const [roles, setRoles] = useState<AppRole[]>([]);
   const [assignments, setAssignments] = useState<RoleAssignment[]>([]);
-  const [models, setModels] = useState<ModelRecord[]>([]);
-  const [reviews, setReviews] = useState<AnnualReviewRecord[]>([]);
-  const [history, setHistory] = useState<WorkflowHistoryRecord[]>([]);
+  const [departments, setDepartments] = useState<DepartmentItem[]>([]);
+  const [categories, setCategories] = useState<CategoryItem[]>([]);
+  const [reviews, setReviews] = useState<ReviewRow[]>([]);
 
-  const [selectedUserId, setSelectedUserId] = useState<string>('');
-  const [globalSearch, setGlobalSearch] = useState<string>('');
+  const [selectedUserId, setSelectedUserId] = useState<string>(
+    normalizeGuid(pageInput?.data?.activeUserId)
+  );
 
-  const [queueTab, setQueueTab] = useState<'all' | 'pending' | 'overdue' | 'returned' | 'completed'>('all');
+  // Filters
+  const [searchText, setSearchText] = useState<string>('');
+  const [filterYear, setFilterYear] = useState<string>('ALL');
+  const [filterTier, setFilterTier] = useState<string>('ALL');
+  const [filterCategory, setFilterCategory] = useState<string>('ALL');
+  const [filterDepartment, setFilterDepartment] = useState<string>('ALL');
   const [filterStatus, setFilterStatus] = useState<string>('ALL');
   const [filterStage, setFilterStage] = useState<string>('ALL');
-  const [filterTier, setFilterTier] = useState<string>('ALL');
-  const [filterYear, setFilterYear] = useState<string>('ALL');
+  const [filterAssignee, setFilterAssignee] = useState<string>('ALL');
+  const [filterWorkstream, setFilterWorkstream] = useState<string>('ALL');
+
+  // Pagination & Sorting
+  const [sortKey, setSortKey] = useState<'reviewNumber' | 'dueDate' | 'modelName'>('dueDate');
+  const [sortAsc, setSortAsc] = useState<boolean>(true);
+  const [pageSize, setPageSize] = useState<number>(10);
+  const [currentPage, setCurrentPage] = useState<number>(1);
 
   const fetchAllRows = useCallback(
     async (tableName: string, options: QueryTableOptions): Promise<Record<string, any>[]> => {
@@ -749,9 +591,19 @@ function HomeAndMyReviewsBody(props: PageProps) {
     [dataApi]
   );
 
+  // Delegation-friendly server filter builder for cra2f_annualreviews
+  const buildServerReviewFilter = useCallback((): string => {
+    const clauses: string[] = ['statecode eq 0', 'cra2f_isactive eq true'];
+    if (filterYear !== 'ALL') clauses.push(`cra2f_reviewyear eq ${Number(filterYear)}`);
+    if (filterStatus !== 'ALL') clauses.push(`cra2f_reviewstatus eq ${Number(filterStatus)}`);
+    if (filterStage !== 'ALL') clauses.push(`cra2f_currentstage eq ${Number(filterStage)}`);
+    if (filterAssignee !== 'ALL') clauses.push(`_cra2f_currentassignee_value eq ${filterAssignee}`);
+    return clauses.join(' and ');
+  }, [filterYear, filterStatus, filterStage, filterAssignee]);
+
   const loadData = useCallback(async () => {
     if (!dataApi) {
-      setErrorMsg('Dataverse dataApi is not available. Ensure the 6 required tables are bound to this Generative Page.');
+      setErrorMsg('Dataverse dataApi is not available. Ensure the 6 required tables are bound.');
       setIsLoading(false);
       return;
     }
@@ -759,22 +611,11 @@ function HomeAndMyReviewsBody(props: PageProps) {
     setIsLoading(true);
     setErrorMsg('');
     try {
-      const [userRows, roleRows, assignRows, modelRows, reviewRows, historyRes] = await Promise.all([
+      const [userRows, assignRows, deptRows, catRows, modelRows, reviewRows] = await Promise.all([
         fetchAllRows('cra2f_applicationusers', {
-          select: [
-            'cra2f_applicationusersid',
-            'cra2f_displayname',
-            'cra2f_email',
-            'cra2f_dataverseuserid',
-            'cra2f_lanid',
-            'cra2f_isactive',
-          ],
+          select: ['cra2f_applicationusersid', 'cra2f_displayname', 'cra2f_email', 'cra2f_dataverseuserid', 'cra2f_isactive'],
           filter: 'statecode eq 0',
           orderBy: 'cra2f_displayname asc',
-        }),
-        fetchAllRows('cra2f_applicationroles', {
-          select: ['cra2f_applicationrolesid', 'cra2f_applicationrolename', 'cra2f_isactive'],
-          filter: 'statecode eq 0',
         }),
         fetchAllRows('cra2f_userroleassignments', {
           select: [
@@ -788,17 +629,25 @@ function HomeAndMyReviewsBody(props: PageProps) {
           ],
           filter: 'statecode eq 0 and cra2f_isactive eq true',
         }),
+        fetchAllRows('cra2f_departments', {
+          select: ['cra2f_departmentsid', 'cra2f_departmentname', 'cra2f_isactive'],
+          filter: 'statecode eq 0 and cra2f_isactive eq true',
+          orderBy: 'cra2f_departmentname asc',
+        }),
+        fetchAllRows('cra2f_modelcategories', {
+          select: ['cra2f_modelcategoriesid', 'cra2f_modelcategoryname', 'cra2f_isactive'],
+          filter: 'statecode eq 0 and cra2f_isactive eq true',
+          orderBy: 'cra2f_modelcategoryname asc',
+        }),
         fetchAllRows('cra2f_models', {
           select: [
             'cra2f_modelsid',
             'cra2f_modelname',
             'cra2f_modelinventoryid',
             'cra2f_modeltier',
-            '_cra2f_modelownername_value',
-            '_cra2f_modeldevelopername_value',
-            '_cra2f_validationmanagername_value',
-            '_cra2f_validationdirectorname_value',
-            'cra2f_isactive',
+            'cra2f_workstream',
+            '_cra2f_departmentname_value',
+            '_cra2f_modelcategoryname_value',
           ],
           filter: 'statecode eq 0',
         }),
@@ -808,32 +657,13 @@ function HomeAndMyReviewsBody(props: PageProps) {
             'cra2f_reviewnumber',
             'cra2f_reviewyear',
             'cra2f_duedate',
-            'cra2f_completiondate',
             'cra2f_reviewstatus',
             'cra2f_currentstage',
             '_cra2f_modelname_value',
             '_cra2f_currentassignee_value',
-            '_cra2f_assignedvalidator_value',
-            'cra2f_isactive',
           ],
-          filter: 'statecode eq 0 and cra2f_isactive eq true',
+          filter: buildServerReviewFilter(),
           orderBy: 'cra2f_duedate asc',
-        }),
-        dataApi.queryTable('cra2f_workflowhistory', {
-          select: [
-            'cra2f_workflowhistoryid',
-            'cra2f_workflowhistoryname',
-            'cra2f_action',
-            'cra2f_actiondate',
-            'cra2f_fromstage',
-            'cra2f_tostage',
-            'cra2f_comments',
-            '_cra2f_annualreview_value',
-            '_cra2f_performedby_value',
-          ],
-          filter: 'statecode eq 0',
-          orderBy: 'cra2f_actiondate desc',
-          pageSize: 25,
         }),
       ]);
 
@@ -842,102 +672,87 @@ function HomeAndMyReviewsBody(props: PageProps) {
         displayName: r.cra2f_displayname || 'Unnamed User',
         email: (r.cra2f_email || '').toLowerCase().trim(),
         dataverseUserId: normalizeGuid(r.cra2f_dataverseuserid),
-        lanId: r.cra2f_lanid || '',
         isActive: r.cra2f_isactive !== false && r.cra2f_isactive !== 0,
       }));
 
-      const mappedRoles: AppRole[] = roleRows.map((r) => ({
-        id: normalizeGuid(r.cra2f_applicationrolesid),
-        name: r.cra2f_applicationrolename || '',
-      }));
-
       const mappedAssignments: RoleAssignment[] = assignRows.map((r) => ({
-        id: normalizeGuid(r.cra2f_userroleassignmentsid),
         userId: normalizeGuid(r._cra2f_displayname_value),
-        roleId: normalizeGuid(r._cra2f_applicationrolename_value),
+        roleName:
+          getFormatted(r, '_cra2f_applicationrolename_value') ||
+          (r.cra2f_assignmentname ? String(r.cra2f_assignmentname).split(' - ').pop() || '' : ''),
         isActive: r.cra2f_isactive !== false && r.cra2f_isactive !== 0,
         effectiveFrom: r.cra2f_effectivefrom,
         effectiveTo: r.cra2f_effectiveto,
       }));
 
-      const modelMap = new Map<string, ModelRecord>();
-      const mappedModels: ModelRecord[] = modelRows.map((r) => {
-        const m: ModelRecord = {
-          id: normalizeGuid(r.cra2f_modelsid),
+      const mappedDepts: DepartmentItem[] = deptRows.map((r) => ({
+        id: normalizeGuid(r.cra2f_departmentsid),
+        name: r.cra2f_departmentname || '',
+      }));
+      const deptMap = new Map(mappedDepts.map((d) => [d.id, d.name]));
+
+      const mappedCats: CategoryItem[] = catRows.map((r) => ({
+        id: normalizeGuid(r.cra2f_modelcategoriesid),
+        name: r.cra2f_modelcategoryname || '',
+      }));
+      const catMap = new Map(mappedCats.map((c) => [c.id, c.name]));
+
+      const modelMap = new Map<string, ModelMeta>();
+      modelRows.forEach((r) => {
+        const id = normalizeGuid(r.cra2f_modelsid);
+        const deptId = normalizeGuid(r._cra2f_departmentname_value);
+        const catId = normalizeGuid(r._cra2f_modelcategoryname_value);
+        modelMap.set(id, {
+          id,
           name: r.cra2f_modelname || 'Unnamed Model',
           inventoryId: r.cra2f_modelinventoryid || '',
-          tierValue: r.cra2f_modeltier,
           tierLabel: getFormatted(r, 'cra2f_modeltier') || '—',
-          ownerId: normalizeGuid(r._cra2f_modelownername_value),
-          developerId: normalizeGuid(r._cra2f_modeldevelopername_value),
-          managerId: normalizeGuid(r._cra2f_validationmanagername_value),
-          directorId: normalizeGuid(r._cra2f_validationdirectorname_value),
-        };
-        modelMap.set(m.id, m);
-        return m;
+          workstream: r.cra2f_workstream || '—',
+          departmentId: deptId,
+          departmentName:
+            getFormatted(r, '_cra2f_departmentname_value') || deptMap.get(deptId) || '—',
+          categoryId: catId,
+          categoryName:
+            getFormatted(r, '_cra2f_modelcategoryname_value') || catMap.get(catId) || '—',
+        });
       });
 
-      const mappedReviews: AnnualReviewRecord[] = reviewRows.map((r) => {
+      const mappedReviews: ReviewRow[] = reviewRows.map((r) => {
+        const mId = normalizeGuid(r._cra2f_modelname_value);
+        const m = modelMap.get(mId);
         const statusNum = Number(r.cra2f_reviewstatus);
         const stageNum = Number(r.cra2f_currentstage);
-        const daysRem = computeDaysRemaining(r.cra2f_duedate);
-        const isTerminal =
-          statusNum === REVIEW_STATUS.COMPLETED || statusNum === REVIEW_STATUS.CANCELLED;
-        const isOverdue = !isTerminal && daysRem !== null && daysRem < 0;
-        const isDueSoon = !isTerminal && daysRem !== null && daysRem >= 0 && daysRem <= 7;
-        const mId = normalizeGuid(r._cra2f_modelname_value);
-        const linkedModel = modelMap.get(mId);
-
         return {
           id: normalizeGuid(r.cra2f_annualreviewsid),
           reviewNumber: r.cra2f_reviewnumber || 'AR-Pending',
           reviewYear: Number(r.cra2f_reviewyear) || new Date().getFullYear(),
-          dueDate: r.cra2f_duedate,
-          completionDate: r.cra2f_completiondate,
-          reviewStatus: statusNum,
-          reviewStatusLabel:
-            getFormatted(r, 'cra2f_reviewstatus') || STATUS_LABELS[statusNum] || 'Unknown',
+          modelId: mId,
+          modelName: getFormatted(r, '_cra2f_modelname_value') || m?.name || 'Unlinked Model',
+          modelInventoryId: m?.inventoryId || '',
+          tierLabel: m?.tierLabel || '—',
+          categoryId: m?.categoryId || '',
+          categoryName: m?.categoryName || '—',
+          departmentId: m?.departmentId || '',
+          departmentName: m?.departmentName || '—',
+          workstream: m?.workstream || '—',
           currentStage: stageNum,
           currentStageLabel:
             getFormatted(r, 'cra2f_currentstage') || STAGE_LABELS[stageNum] || 'Unknown',
-          modelId: mId,
-          modelName:
-            getFormatted(r, '_cra2f_modelname_value') || linkedModel?.name || 'Unlinked Model',
-          modelTierLabel: linkedModel?.tierLabel || '—',
-          modelTierValue: linkedModel?.tierValue,
+          reviewStatus: statusNum,
+          reviewStatusLabel:
+            getFormatted(r, 'cra2f_reviewstatus') || STATUS_LABELS[statusNum] || 'Unknown',
+          dueDate: r.cra2f_duedate,
           currentAssigneeId: normalizeGuid(r._cra2f_currentassignee_value),
           currentAssigneeName: getFormatted(r, '_cra2f_currentassignee_value') || 'Unassigned',
-          assignedValidatorId: normalizeGuid(r._cra2f_assignedvalidator_value),
-          isActive: r.cra2f_isactive !== false && r.cra2f_isactive !== 0,
-          isOverdue,
-          isDueSoon,
-          daysRemaining: daysRem,
+          isOverdue: isPastDue(r.cra2f_duedate, statusNum),
         };
       });
 
-      const mappedHistory: WorkflowHistoryRecord[] = (historyRes.rows || []).map((r) => ({
-        id: normalizeGuid(r.cra2f_workflowhistoryid),
-        name: r.cra2f_workflowhistoryname || '',
-        actionValue: r.cra2f_action,
-        actionLabel: getFormatted(r, 'cra2f_action') || 'Updated',
-        actionDate: r.cra2f_actiondate,
-        fromStageLabel: getFormatted(r, 'cra2f_fromstage') || '—',
-        toStageLabel: getFormatted(r, 'cra2f_tostage') || '—',
-        comments: r.cra2f_comments || '',
-        annualReviewId: normalizeGuid(r._cra2f_annualreview_value),
-        reviewNumber:
-          getFormatted(r, '_cra2f_annualreview_value') ||
-          (r.cra2f_workflowhistoryname ? String(r.cra2f_workflowhistoryname).split(' - ')[0] : ''),
-        performedById: normalizeGuid(r._cra2f_performedby_value),
-        performedByName: getFormatted(r, '_cra2f_performedby_value') || 'System',
-      }));
-
       setUsers(mappedUsers);
-      setRoles(mappedRoles);
       setAssignments(mappedAssignments);
-      setModels(mappedModels);
+      setDepartments(mappedDepts);
+      setCategories(mappedCats);
       setReviews(mappedReviews);
-      setHistory(mappedHistory);
 
       setSelectedUserId((prev) => {
         if (prev && mappedUsers.some((u) => u.id === prev)) return prev;
@@ -945,24 +760,21 @@ function HomeAndMyReviewsBody(props: PageProps) {
         const ctxUser = xrm?.Utility?.getGlobalContext?.()?.userSettings;
         const ctxName = (ctxUser?.userName || '').toLowerCase().trim();
         const ctxId = normalizeGuid(ctxUser?.userId);
-
-        const exactMatch =
+        const match =
           mappedUsers.find(
             (u) =>
               u.isActive &&
               ((ctxId && (u.dataverseUserId === ctxId || u.id === ctxId)) ||
-                (ctxName &&
-                  (u.displayName.toLowerCase() === ctxName || u.email === ctxName)))
+                (ctxName && (u.displayName.toLowerCase() === ctxName || u.email === ctxName)))
           ) || mappedUsers.find((u) => u.isActive);
-
-        return exactMatch?.id || '';
+        return match?.id || '';
       });
     } catch (err: any) {
-      setErrorMsg(err?.message || 'Failed to load dashboard data from Dataverse.');
+      setErrorMsg(err?.message || 'Failed to load All Reviews from Dataverse.');
     } finally {
       setIsLoading(false);
     }
-  }, [dataApi, fetchAllRows]);
+  }, [dataApi, fetchAllRows, buildServerReviewFilter]);
 
   useEffect(() => {
     loadData();
@@ -982,7 +794,6 @@ function HomeAndMyReviewsBody(props: PageProps) {
 
   const currentUserRoles = useMemo(() => {
     if (!currentUser) return [];
-    const roleMap = new Map(roles.map((r) => [r.id, r.name]));
     const today = Date.now();
     return assignments
       .filter((a) => {
@@ -991,249 +802,216 @@ function HomeAndMyReviewsBody(props: PageProps) {
         if (a.effectiveTo && new Date(a.effectiveTo).getTime() < today) return false;
         return true;
       })
-      .map((a) => roleMap.get(a.roleId) || '')
+      .map((a) => a.roleName)
       .filter(Boolean);
-  }, [currentUser, assignments, roles]);
+  }, [currentUser, assignments]);
 
-  const roleFlags = useMemo(() => {
-    const isAdmin = currentUserRoles.includes('Administrator');
-    const isFirstLine =
-      currentUserRoles.includes('Model Owner') || currentUserRoles.includes('Model Developer');
-    const isValidator = currentUserRoles.includes('MRM Validator');
-    const isApprover =
-      currentUserRoles.includes('Validation Manager') ||
-      currentUserRoles.includes('Validation Director');
-    return { isAdmin, isFirstLine, isValidator, isApprover };
+  const isAuthorizedOversight = useMemo(() => {
+    return currentUserRoles.some((r) =>
+      [
+        'Administrator',
+        'MRM Validator',
+        'Validation Manager',
+        'Validation Director',
+        'Read Only',
+      ].includes(r)
+    );
   }, [currentUserRoles]);
 
-  const myRelevantReviews = useMemo(() => {
-    if (!currentUser) return [];
-    const modelMap = new Map(models.map((m) => [m.id, m]));
+  const isAdmin = currentUserRoles.includes('Administrator');
 
-    return reviews.filter((rev) => {
-      if (rev.currentAssigneeId === currentUser.id) return true;
-      if (roleFlags.isValidator && rev.assignedValidatorId === currentUser.id) return true;
-      const m = rev.modelId ? modelMap.get(rev.modelId) : undefined;
-      if (!m) return false;
-      if (roleFlags.isFirstLine && (m.ownerId === currentUser.id || m.developerId === currentUser.id)) {
-        return true;
-      }
-      if (roleFlags.isApprover && (m.managerId === currentUser.id || m.directorId === currentUser.id)) {
-        return true;
-      }
-      return false;
-    });
-  }, [reviews, models, currentUser, roleFlags]);
+  // Distinct dropdown options derived from loaded models/reviews
+  const distinctYears = useMemo(() => {
+    const yrs = new Set<number>(reviews.map((r) => r.reviewYear));
+    yrs.add(new Date().getFullYear());
+    return Array.from(yrs).sort((a, b) => b - a);
+  }, [reviews]);
 
-  const kpis = useMemo(() => {
-    const isTerminal = (s: number) =>
-      s === REVIEW_STATUS.COMPLETED || s === REVIEW_STATUS.CANCELLED;
-    const isReturned = (s: number) =>
-      s === REVIEW_STATUS.RETURNED_TO_OWNER_DEV || s === REVIEW_STATUS.RETURNED_TO_VALIDATOR;
+  const distinctTiers = useMemo(
+    () => Array.from(new Set(reviews.map((r) => r.tierLabel).filter((t) => t && t !== '—'))).sort(),
+    [reviews]
+  );
 
-    const myAssigned = myRelevantReviews.filter((r) => !isTerminal(r.reviewStatus));
-    const overdue = myAssigned.filter((r) => r.isOverdue);
-    const awaitingMyAction = reviews.filter(
-      (r) => currentUser && r.currentAssigneeId === currentUser.id && !isTerminal(r.reviewStatus)
-    );
-    const returned = myRelevantReviews.filter((r) => isReturned(r.reviewStatus));
-    const completed = myRelevantReviews.filter((r) => r.reviewStatus === REVIEW_STATUS.COMPLETED);
-    const totalActive = reviews.filter((r) => !isTerminal(r.reviewStatus));
+  const distinctWorkstreams = useMemo(
+    () => Array.from(new Set(reviews.map((r) => r.workstream).filter((w) => w && w !== '—'))).sort(),
+    [reviews]
+  );
 
-    return {
-      myAssignedCount: myAssigned.length,
-      overdueCount: overdue.length,
-      awaitingCount: awaitingMyAction.length,
-      returnedCount: returned.length,
-      completedCount: completed.length,
-      totalActiveCount: totalActive.length,
-    };
-  }, [myRelevantReviews, reviews, currentUser]);
-
-  const priorityTasks = useMemo(() => {
-    const active = myRelevantReviews.filter(
-      (r) =>
-        r.reviewStatus !== REVIEW_STATUS.COMPLETED && r.reviewStatus !== REVIEW_STATUS.CANCELLED
-    );
-    const priorityRank = (r: AnnualReviewRecord) => {
-      if (r.isOverdue) return 0;
-      if (
-        r.reviewStatus === REVIEW_STATUS.RETURNED_TO_OWNER_DEV ||
-        r.reviewStatus === REVIEW_STATUS.RETURNED_TO_VALIDATOR
-      ) {
-        return 1;
-      }
-      if (r.isDueSoon) return 2;
-      return 3;
-    };
-    return [...active]
-      .sort((a, b) => {
-        const rankDiff = priorityRank(a) - priorityRank(b);
-        if (rankDiff !== 0) return rankDiff;
-        return (a.daysRemaining ?? 9999) - (b.daysRemaining ?? 9999);
-      })
-      .slice(0, 6);
-  }, [myRelevantReviews]);
-
-  const statusChart = useMemo(() => {
-    const source = roleFlags.isAdmin ? reviews : myRelevantReviews;
-    const buckets = [
-      {
-        label: 'In Assessment / Draft',
-        color: BRAND.blue,
-        count: source.filter(
-          (r) =>
-            r.reviewStatus === REVIEW_STATUS.DRAFT ||
-            r.reviewStatus === REVIEW_STATUS.OWNER_DEV_ASSESSMENT
-        ).length,
-      },
-      {
-        label: 'Validator / Approval',
-        color: '#0E7490',
-        count: source.filter(
-          (r) =>
-            r.reviewStatus === REVIEW_STATUS.VALIDATOR_REVIEW ||
-            r.reviewStatus === REVIEW_STATUS.MANAGER_DIRECTOR_APPROVAL ||
-            r.reviewStatus === REVIEW_STATUS.REOPENED
-        ).length,
-      },
-      {
-        label: 'Returned',
-        color: BRAND.warning,
-        count: source.filter(
-          (r) =>
-            r.reviewStatus === REVIEW_STATUS.RETURNED_TO_OWNER_DEV ||
-            r.reviewStatus === REVIEW_STATUS.RETURNED_TO_VALIDATOR
-        ).length,
-      },
-      {
-        label: 'Completed',
-        color: BRAND.success,
-        count: source.filter((r) => r.reviewStatus === REVIEW_STATUS.COMPLETED).length,
-      },
-    ];
-    const total = source.length;
-    const circumference = 2 * Math.PI * 40;
-    let offset = 0;
-    const segments = buckets.map((b) => {
-      const dash = total > 0 ? (b.count / total) * circumference : 0;
-      const seg = {
-        ...b,
-        dashArray: `${dash} ${circumference - dash}`,
-        dashOffset: -offset,
-      };
-      offset += dash;
-      return seg;
-    });
-    return { total, segments };
-  }, [reviews, myRelevantReviews, roleFlags.isAdmin]);
-
-  const relevantHistory = useMemo(() => {
-    const myReviewIds = new Set(myRelevantReviews.map((r) => r.id));
-    const filtered = roleFlags.isAdmin
-      ? history
-      : history.filter((h) => (h.annualReviewId && myReviewIds.has(h.annualReviewId)) || h.performedById === currentUser?.id);
-    return filtered.slice(0, 6);
-  }, [history, myRelevantReviews, roleFlags.isAdmin, currentUser]);
-
-  const queueBase = useMemo(() => {
-    const base = roleFlags.isAdmin ? reviews : myRelevantReviews;
-    const q = globalSearch.trim().toLowerCase();
-
-    return base.filter((r) => {
-      if (queueTab === 'pending') {
-        if (r.reviewStatus === REVIEW_STATUS.COMPLETED || r.reviewStatus === REVIEW_STATUS.CANCELLED) {
-          return false;
-        }
-      } else if (queueTab === 'overdue') {
-        if (!r.isOverdue) return false;
-      } else if (queueTab === 'returned') {
-        if (
-          r.reviewStatus !== REVIEW_STATUS.RETURNED_TO_OWNER_DEV &&
-          r.reviewStatus !== REVIEW_STATUS.RETURNED_TO_VALIDATOR
-        ) {
-          return false;
-        }
-      } else if (queueTab === 'completed') {
-        if (r.reviewStatus !== REVIEW_STATUS.COMPLETED) return false;
-      }
-
-      if (filterStatus !== 'ALL' && String(r.reviewStatus) !== filterStatus) return false;
-      if (filterStage !== 'ALL' && String(r.currentStage) !== filterStage) return false;
-      if (filterTier !== 'ALL' && r.modelTierLabel !== filterTier) return false;
-      if (filterYear !== 'ALL' && String(r.reviewYear) !== filterYear) return false;
-
+  // Client-side cross-table filtering (Model Tier, Category, Dept, Workstream, Search) + Sorting
+  const filteredReviews = useMemo(() => {
+    const q = searchText.trim().toLowerCase();
+    const list = reviews.filter((r) => {
+      if (filterTier !== 'ALL' && r.tierLabel !== filterTier) return false;
+      if (filterCategory !== 'ALL' && r.categoryId !== filterCategory) return false;
+      if (filterDepartment !== 'ALL' && r.departmentId !== filterDepartment) return false;
+      if (filterWorkstream !== 'ALL' && r.workstream !== filterWorkstream) return false;
       if (q) {
-        const hay = `${r.reviewNumber} ${r.modelName} ${r.currentAssigneeName} ${r.reviewStatusLabel} ${r.currentStageLabel}`.toLowerCase();
+        const hay = `${r.reviewNumber} ${r.modelName} ${r.modelInventoryId} ${r.departmentName} ${r.categoryName} ${r.workstream} ${r.currentAssigneeName}`.toLowerCase();
         if (!hay.includes(q)) return false;
       }
       return true;
     });
-  }, [reviews, myRelevantReviews, roleFlags.isAdmin, queueTab, filterStatus, filterStage, filterTier, filterYear, globalSearch]);
 
-  const distinctYears = useMemo(
-    () => Array.from(new Set(reviews.map((r) => r.reviewYear))).sort((a, b) => b - a),
-    [reviews]
-  );
+    return [...list].sort((a, b) => {
+      let cmp = 0;
+      if (sortKey === 'reviewNumber') {
+        cmp = a.reviewNumber.localeCompare(b.reviewNumber);
+      } else if (sortKey === 'modelName') {
+        cmp = a.modelName.localeCompare(b.modelName);
+      } else {
+        const ta = a.dueDate ? new Date(a.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
+        const tb = b.dueDate ? new Date(b.dueDate).getTime() : Number.MAX_SAFE_INTEGER;
+        cmp = ta - tb;
+      }
+      return sortAsc ? cmp : -cmp;
+    });
+  }, [reviews, filterTier, filterCategory, filterDepartment, filterWorkstream, searchText, sortKey, sortAsc]);
 
-  const distinctTiers = useMemo(
-    () => Array.from(new Set(reviews.map((r) => r.modelTierLabel).filter((t) => t && t !== '—'))).sort(),
-    [reviews]
-  );
+  // Reset to page 1 when filters change
+  useEffect(() => {
+    setCurrentPage(1);
+  }, [
+    searchText,
+    filterYear,
+    filterTier,
+    filterCategory,
+    filterDepartment,
+    filterStatus,
+    filterStage,
+    filterAssignee,
+    filterWorkstream,
+    pageSize,
+  ]);
 
-  const handleOpenReview = (review: AnnualReviewRecord) => {
-    if (!navigateToGenPage(PAGE_IDS.reviewWorkspace, { entityName: 'cra2f_annualreviews', recordId: review.id, data: { reviewNumber: review.reviewNumber, activeUserId: currentUser?.id } })) {
-      setNoticeMsg(
-        `Selected ${review.reviewNumber} (${review.modelName}). Configure PAGE_IDS.reviewWorkspace with your Review Workspace Generative Page GUID to navigate directly.`
-      );
+  const totalPages = Math.max(1, Math.ceil(filteredReviews.length / pageSize));
+  const pagedReviews = useMemo(() => {
+    const start = (currentPage - 1) * pageSize;
+    return filteredReviews.slice(start, start + pageSize);
+  }, [filteredReviews, currentPage, pageSize]);
+
+  const summaryCounts = useMemo(() => {
+    const total = filteredReviews.length;
+    const completed = filteredReviews.filter((r) => r.reviewStatus === REVIEW_STATUS.COMPLETED).length;
+    const overdue = filteredReviews.filter((r) => r.isOverdue).length;
+    const active = filteredReviews.filter(
+      (r) => r.reviewStatus !== REVIEW_STATUS.COMPLETED && r.reviewStatus !== REVIEW_STATUS.CANCELLED
+    ).length;
+    return { total, active, overdue, completed };
+  }, [filteredReviews]);
+
+  const toggleSort = (key: 'reviewNumber' | 'dueDate' | 'modelName') => {
+    if (sortKey === key) {
+      setSortAsc(!sortAsc);
+    } else {
+      setSortKey(key);
+      setSortAsc(true);
     }
   };
 
-  const handleKpiClick = (targetTab: 'all' | 'pending' | 'overdue' | 'returned' | 'completed') => {
+  const clearAllFilters = () => {
+    setSearchText('');
+    setFilterYear('ALL');
+    setFilterTier('ALL');
+    setFilterCategory('ALL');
+    setFilterDepartment('ALL');
     setFilterStatus('ALL');
     setFilterStage('ALL');
-    setQueueTab(targetTab);
-    setActiveScreen('myReviews');
+    setFilterAssignee('ALL');
+    setFilterWorkstream('ALL');
   };
 
-  const handleTopNav = (target: 'home' | 'myReviews' | 'allReviews' | 'models' | 'admin') => {
-    setNoticeMsg('');
-    if (target === 'home' || target === 'myReviews') {
-      setActiveScreen(target);
-      return;
-    }
-    const map: Record<string, string> = {
-      allReviews: PAGE_IDS.allReviews,
-      models: PAGE_IDS.modelInventory,
-      admin: PAGE_IDS.administration,
-    };
-    if (!navigateToGenPage(map[target], { data: { activeUserId: currentUser?.id } })) {
+  const handleExportCsv = () => {
+    const headers = [
+      'Review Number',
+      'Year',
+      'Model Name',
+      'Model ID',
+      'Tier',
+      'Category',
+      'Department',
+      'Workstream',
+      'Current Stage',
+      'Review Status',
+      'Due Date',
+      'Current Assignee',
+      'Overdue',
+    ];
+    const esc = (v: unknown) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+    const rows = filteredReviews.map((r) =>
+      [
+        r.reviewNumber,
+        r.reviewYear,
+        r.modelName,
+        r.modelInventoryId,
+        r.tierLabel,
+        r.categoryName,
+        r.departmentName,
+        r.workstream,
+        r.currentStageLabel,
+        r.reviewStatusLabel,
+        formatDateShort(r.dueDate),
+        r.currentAssigneeName,
+        r.isOverdue ? 'Yes' : 'No',
+      ]
+        .map(esc)
+        .join(',')
+    );
+    const csv = [headers.map(esc).join(','), ...rows].join('\r\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url;
+    link.download = `IRIS_All_Annual_Reviews_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
+
+  const handleOpenReview = (r: ReviewRow) => {
+    if (
+      !navigateToGenPage(PAGE_IDS.reviewWorkspace, {
+        entityName: 'cra2f_annualreviews',
+        recordId: r.id,
+        data: { reviewNumber: r.reviewNumber, activeUserId: currentUser?.id },
+      })
+    ) {
       setNoticeMsg(
-        `Use the Model-Driven App Sitemap on the left or configure PAGE_IDS.${target === 'allReviews' ? 'allReviews' : target === 'models' ? 'modelInventory' : 'administration'} to link directly.`
+        `Selected ${r.reviewNumber} (${r.modelName}). Configure PAGE_IDS.reviewWorkspace with your Review Workspace Page GUID to open directly.`
       );
     }
   };
 
-  const hasAccessIssue = !isLoading && users.length > 0 && (!currentUser || currentUserRoles.length === 0);
+  const handleTopNav = (target: 'home' | 'myReviews' | 'models' | 'admin') => {
+    setNoticeMsg('');
+    if (target === 'home' || target === 'myReviews') {
+      if (
+        !navigateToGenPage(PAGE_IDS.homeAndMyReviews, {
+          data: { screen: target, activeUserId: currentUser?.id },
+        })
+      ) {
+        setNoticeMsg('Use the MDA Sitemap on the left or configure PAGE_IDS.homeAndMyReviews.');
+      }
+      return;
+    }
+    const id = target === 'models' ? PAGE_IDS.modelInventory : PAGE_IDS.administration;
+    if (!navigateToGenPage(id, { data: { activeUserId: currentUser?.id } })) {
+      setNoticeMsg(`Use the MDA Sitemap on the left or configure PAGE_IDS.${target === 'models' ? 'modelInventory' : 'administration'}.`);
+    }
+  };
 
   return (
     <div className={styles.root}>
-      {/* TOP BRAND HEADER */}
+      {/* TOP HEADER */}
       <header className={styles.topHeader}>
         <div className={styles.brandBlock}>
           {FCI_LOGO_WEBRESOURCE ? (
-            <img
-              src={FCI_LOGO_WEBRESOURCE}
-              alt="First Citizens India Logo"
-              style={{ height: 32, objectFit: 'contain' }}
-            />
+            <img src={FCI_LOGO_WEBRESOURCE} alt="First Citizens India Logo" style={{ height: 32, objectFit: 'contain' }} />
           ) : (
-            <div className={styles.logoMark} aria-label="First Citizens India">
-              FCI
-            </div>
+            <div className={styles.logoMark}>FCI</div>
           )}
-          <div className={styles.titleGroup}>
-            <div className={styles.productRow}>
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
               <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
                 IRIS
               </Text>
@@ -1247,94 +1025,50 @@ function HomeAndMyReviewsBody(props: PageProps) {
           </div>
         </div>
 
-        <div className={styles.headerRight}>
-          <Input
-            contentBefore={<SearchRegular />}
-            placeholder="Search reviews or models..."
-            value={globalSearch}
-            onChange={(_, d) => {
-              setGlobalSearch(d.value);
-              if (d.value.trim() && activeScreen === 'home') {
-                setActiveScreen('myReviews');
-              }
-            }}
-            style={{ width: 240 }}
-            aria-label="Global search"
-          />
-
-          <Tooltip
-            content={`${kpis.overdueCount} Overdue • ${kpis.returnedCount} Returned`}
-            relationship="label"
-          >
-            <Button
-              appearance="subtle"
-              icon={<AlertRegular />}
-              aria-label="Review notifications"
-              onClick={() => handleKpiClick(kpis.overdueCount > 0 ? 'overdue' : 'returned')}
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <Avatar name={currentUser?.displayName || 'User'} size={32} color="brand" />
+          {matchingPersonaUsers.length > 1 ? (
+            <Select
+              aria-label="Active Application User Persona"
+              value={selectedUserId}
+              onChange={(_, d) => setSelectedUserId(d.value)}
+              size="small"
             >
-              {kpis.overdueCount + kpis.returnedCount > 0 && (
-                <Badge size="small" appearance="filled" color="danger">
-                  {kpis.overdueCount + kpis.returnedCount}
-                </Badge>
-              )}
-            </Button>
-          </Tooltip>
-
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
-            <Avatar name={currentUser?.displayName || 'User'} size={32} color="brand" />
-            {matchingPersonaUsers.length > 1 ? (
-              <Select
-                aria-label="Active Application User Persona"
-                value={selectedUserId}
-                onChange={(_, d) => setSelectedUserId(d.value)}
-                size="small"
-              >
-                {matchingPersonaUsers.map((u) => (
-                  <option key={u.id} value={u.id}>
-                    {u.displayName}
-                  </option>
-                ))}
-              </Select>
-            ) : (
-              <div style={{ display: 'flex', flexDirection: 'column' }}>
-                <Text size={200} weight="semibold">
-                  {currentUser?.displayName || 'Unresolved User'}
-                </Text>
-                <Text size={100} style={{ color: BRAND.muted }}>
-                  {currentUserRoles.join(', ') || 'No Role'}
-                </Text>
-              </div>
-            )}
-          </div>
+              {matchingPersonaUsers.map((u) => (
+                <option key={u.id} value={u.id}>
+                  {u.displayName}
+                </option>
+              ))}
+            </Select>
+          ) : (
+            <div style={{ display: 'flex', flexDirection: 'column' }}>
+              <Text size={200} weight="semibold">
+                {currentUser?.displayName || 'Unresolved User'}
+              </Text>
+              <Text size={100} style={{ color: BRAND.muted }}>
+                {currentUserRoles.join(', ') || 'No Role'}
+              </Text>
+            </div>
+          )}
         </div>
       </header>
 
-      {/* NAVY SECONDARY SHELL BAR */}
+      {/* NAVY NAV BAR */}
       <nav className={styles.subNavBar} aria-label="IRIS primary navigation">
         <div className={styles.navPills}>
-          <button
-            type="button"
-            className={mergeClasses(styles.navBtn, activeScreen === 'home' && styles.navBtnActive)}
-            onClick={() => handleTopNav('home')}
-          >
+          <button type="button" className={styles.navBtn} onClick={() => handleTopNav('home')}>
             <HomeRegular /> Home
           </button>
-          <button
-            type="button"
-            className={mergeClasses(styles.navBtn, activeScreen === 'myReviews' && styles.navBtnActive)}
-            onClick={() => handleTopNav('myReviews')}
-          >
-            <DocumentTextRegular /> My Reviews ({(roleFlags.isAdmin ? reviews : myRelevantReviews).length})
+          <button type="button" className={styles.navBtn} onClick={() => handleTopNav('myReviews')}>
+            <DocumentTextRegular /> My Reviews
           </button>
-          {(roleFlags.isAdmin || roleFlags.isValidator || roleFlags.isApprover) && (
-            <button type="button" className={styles.navBtn} onClick={() => handleTopNav('allReviews')}>
-              <AppsListRegular /> All Reviews
-            </button>
-          )}
+          <button type="button" className={mergeClasses(styles.navBtn, styles.navBtnActive)}>
+            <AppsListRegular /> All Reviews
+          </button>
           <button type="button" className={styles.navBtn} onClick={() => handleTopNav('models')}>
             <ShieldCheckmarkRegular /> Model Inventory
           </button>
-          {roleFlags.isAdmin && (
+          {isAdmin && (
             <button type="button" className={styles.navBtn} onClick={() => handleTopNav('admin')}>
               <SettingsRegular /> Administration
             </button>
@@ -1353,7 +1087,6 @@ function HomeAndMyReviewsBody(props: PageProps) {
             icon={<ArrowClockwiseRegular />}
             onClick={loadData}
             style={{ color: BRAND.white }}
-            aria-label="Refresh dashboard data"
           >
             Refresh
           </Button>
@@ -1377,609 +1110,330 @@ function HomeAndMyReviewsBody(props: PageProps) {
           </MessageBar>
         )}
 
-        {hasAccessIssue && (
-          <MessageBar intent="warning">
-            <MessageBarBody>
-              <MessageBarTitle>Access Configuration Required</MessageBarTitle>
-              No active Role Assignment matched for {currentUser?.displayName || 'this user'} (Users loaded: {users.length}, Roles: {roles.length}, Assignments: {assignments.length}).
-            </MessageBarBody>
-          </MessageBar>
-        )}
+        <div className={styles.titleBar}>
+          <div>
+            <Text size={600} weight="bold" style={{ color: BRAND.navy, display: 'block' }}>
+              All Annual Reviews
+            </Text>
+            <Text size={300} style={{ color: BRAND.muted }}>
+              Organization-wide monitoring for Tier 1–4 banking model reviews
+            </Text>
+          </div>
+
+          <div className={styles.summaryStrip}>
+            <Badge appearance="tint" color="brand" size="large">
+              Total: {summaryCounts.total}
+            </Badge>
+            <Badge appearance="tint" color="informative" size="large">
+              Active: {summaryCounts.active}
+            </Badge>
+            <Badge appearance="tint" color="danger" size="large">
+              Overdue: {summaryCounts.overdue}
+            </Badge>
+            <Badge appearance="tint" color="success" size="large">
+              Completed: {summaryCounts.completed}
+            </Badge>
+            {isAuthorizedOversight && (
+              <Button
+                appearance="secondary"
+                icon={<ArrowDownloadRegular />}
+                onClick={handleExportCsv}
+                disabled={filteredReviews.length === 0}
+              >
+                Export CSV
+              </Button>
+            )}
+          </div>
+        </div>
 
         {isLoading ? (
           <div style={{ padding: 64, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12 }}>
             <Spinner size="medium" />
-            <Text>Loading IRIS workspace...</Text>
+            <Text>Loading organization-wide reviews...</Text>
           </div>
-        ) : activeScreen === 'home' ? (
-          <>
-            {/* HERO WELCOME BANNER */}
-            <section
-              className={styles.heroBanner}
-              style={
-                HERO_BANNER_WEBRESOURCE
-                  ? {
-                      backgroundImage: `linear-gradient(90deg, rgba(0,59,113,0.92) 0%, rgba(0,94,184,0.82) 100%), url(${HERO_BANNER_WEBRESOURCE})`,
-                      backgroundSize: 'cover',
-                      backgroundPosition: 'center',
-                    }
-                  : undefined
-              }
-            >
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 4 }}>
-                <Text size={600} weight="bold" style={{ color: BRAND.white }}>
-                  Welcome, {currentUser?.displayName || 'User'}
-                </Text>
-                <Text size={300} style={{ color: 'rgba(255,255,255,0.9)' }}>
-                  Model Risk Management | Annual Model Review • Active Role:{' '}
-                  <strong>{currentUserRoles.join(', ') || 'None'}</strong>
-                </Text>
-              </div>
-              <div className={styles.heroTagline}>
-                <Text size={400} weight="semibold" style={{ color: BRAND.white }}>
-                  Stronger Models
-                </Text>
-                <Text size={300} style={{ color: 'rgba(255,255,255,0.85)' }}>
-                  Safer Decisions
-                </Text>
-              </div>
-            </section>
-
-            {/* KPI CARDS */}
-            <section className={styles.kpiGrid} aria-label="Review metrics">
-              <Card className={styles.kpiCard} onClick={() => handleKpiClick('pending')}>
-                <div className={styles.kpiIconBox} style={{ backgroundColor: '#E6F2FC', color: BRAND.blue }}>
-                  <DocumentTextRegular style={{ fontSize: 22 }} />
-                </div>
-                <div>
-                  <Text size={200} style={{ color: BRAND.muted, display: 'block' }}>
-                    My Assigned Reviews
-                  </Text>
-                  <Text size={600} weight="bold">
-                    {kpis.myAssignedCount}
-                  </Text>
-                </div>
-              </Card>
-
-              <Card className={styles.kpiCard} onClick={() => handleKpiClick('overdue')}>
-                <div className={styles.kpiIconBox} style={{ backgroundColor: '#FDE7E9', color: BRAND.danger }}>
-                  <ErrorCircleRegular style={{ fontSize: 22 }} />
-                </div>
-                <div>
-                  <Text size={200} style={{ color: BRAND.muted, display: 'block' }}>
-                    Overdue
-                  </Text>
-                  <Text size={600} weight="bold" style={{ color: kpis.overdueCount > 0 ? BRAND.danger : BRAND.text }}>
-                    {kpis.overdueCount}
-                  </Text>
-                </div>
-              </Card>
-
-              <Card className={styles.kpiCard} onClick={() => handleKpiClick('pending')}>
-                <div className={styles.kpiIconBox} style={{ backgroundColor: '#EEF2FF', color: '#3730A3' }}>
-                  <ClockRegular style={{ fontSize: 22 }} />
-                </div>
-                <div>
-                  <Text size={200} style={{ color: BRAND.muted, display: 'block' }}>
-                    Awaiting My Action
-                  </Text>
-                  <Text size={600} weight="bold">
-                    {kpis.awaitingCount}
-                  </Text>
-                </div>
-              </Card>
-
-              <Card className={styles.kpiCard} onClick={() => handleKpiClick('returned')}>
-                <div className={styles.kpiIconBox} style={{ backgroundColor: '#FEF3C7', color: BRAND.warning }}>
-                  <ArrowUndoRegular style={{ fontSize: 22 }} />
-                </div>
-                <div>
-                  <Text size={200} style={{ color: BRAND.muted, display: 'block' }}>
-                    Returned
-                  </Text>
-                  <Text size={600} weight="bold">
-                    {kpis.returnedCount}
-                  </Text>
-                </div>
-              </Card>
-
-              <Card className={styles.kpiCard} onClick={() => handleKpiClick('completed')}>
-                <div className={styles.kpiIconBox} style={{ backgroundColor: '#E6F4EA', color: BRAND.success }}>
-                  <CheckmarkCircleRegular style={{ fontSize: 22 }} />
-                </div>
-                <div>
-                  <Text size={200} style={{ color: BRAND.muted, display: 'block' }}>
-                    Completed
-                  </Text>
-                  <Text size={600} weight="bold">
-                    {kpis.completedCount}
-                  </Text>
-                </div>
-              </Card>
-
-              {roleFlags.isAdmin && (
-                <Card className={styles.kpiCard} onClick={() => handleTopNav('allReviews')}>
-                  <div className={styles.kpiIconBox} style={{ backgroundColor: '#E0F2FE', color: BRAND.navy }}>
-                    <ShieldCheckmarkRegular style={{ fontSize: 22 }} />
-                  </div>
-                  <div>
-                    <Text size={200} style={{ color: BRAND.muted, display: 'block' }}>
-                      Total Active (Admin)
-                    </Text>
-                    <Text size={600} weight="bold">
-                      {kpis.totalActiveCount}
-                    </Text>
-                  </div>
-                </Card>
-              )}
-            </section>
-
-            {/* MAIN DASHBOARD WORKSPACE */}
-            <div className={styles.mainTwoCol}>
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <Card className={styles.surfaceCard}>
-                  <div className={styles.cardHeaderRow}>
-                    <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
-                      My Priority Tasks
-                    </Text>
-                    <Button
-                      appearance="transparent"
-                      size="small"
-                      icon={<ArrowRightRegular />}
-                      iconPosition="after"
-                      onClick={() => handleKpiClick('all')}
-                    >
-                      View All
-                    </Button>
-                  </div>
-
-                  {priorityTasks.length === 0 ? (
-                    <div className={styles.emptyState}>
-                      <CheckmarkCircleRegular style={{ fontSize: 32, color: BRAND.success }} />
-                      <Text weight="semibold">You currently have no reviews awaiting action.</Text>
-                      <Text size={200}>Check Completed reviews or switch to All Reviews if authorized.</Text>
-                    </div>
-                  ) : (
-                    <div style={{ overflowX: 'auto' }}>
-                      <div className={mergeClasses(styles.taskRow, styles.taskHeader)}>
-                        <span>Review No.</span>
-                        <span>Model Name</span>
-                        <span>Current Stage</span>
-                        <span>Due Date</span>
-                        <span>Status</span>
-                        <span>Priority</span>
-                      </div>
-                      {priorityTasks.map((rev) => {
-                        const badge = getStatusBadgeStyle(rev.reviewStatus, rev.isOverdue);
-                        const isReturned =
-                          rev.reviewStatus === REVIEW_STATUS.RETURNED_TO_OWNER_DEV ||
-                          rev.reviewStatus === REVIEW_STATUS.RETURNED_TO_VALIDATOR;
-                        return (
-                          <div
-                            key={rev.id}
-                            className={styles.taskRow}
-                            onClick={() => handleOpenReview(rev)}
-                            role="button"
-                            tabIndex={0}
-                            onKeyDown={(e) => e.key === 'Enter' && handleOpenReview(rev)}
-                            aria-label={`Open review ${rev.reviewNumber} for ${rev.modelName}`}
-                          >
-                            <Text weight="semibold" style={{ color: BRAND.blue }}>
-                              {rev.reviewNumber}
-                            </Text>
-                            <div>
-                              <Text weight="semibold" size={300} style={{ display: 'block' }}>
-                                {rev.modelName}
-                              </Text>
-                              <Text size={100} style={{ color: BRAND.muted }}>
-                                {rev.modelTierLabel} • {rev.reviewYear}
-                              </Text>
-                            </div>
-                            <Text size={200}>{rev.currentStageLabel}</Text>
-                            <Text
-                              size={200}
-                              weight={rev.isOverdue ? 'semibold' : 'regular'}
-                              style={{ color: rev.isOverdue ? BRAND.danger : BRAND.text }}
-                            >
-                              {formatDateShort(rev.dueDate)}
-                            </Text>
-                            <span
-                              className={styles.statusPill}
-                              style={{
-                                backgroundColor: badge.bg,
-                                color: badge.color,
-                                borderColor: badge.border,
-                              }}
-                            >
-                              {rev.isOverdue ? 'Overdue' : rev.reviewStatusLabel}
-                            </span>
-                            <Badge
-                              size="small"
-                              appearance="tint"
-                              color={
-                                rev.isOverdue
-                                  ? 'danger'
-                                  : isReturned || rev.isDueSoon
-                                  ? 'warning'
-                                  : 'informative'
-                              }
-                            >
-                              {rev.isOverdue
-                                ? 'Urgent'
-                                : isReturned
-                                ? 'Returned'
-                                : rev.isDueSoon
-                                ? 'Due Soon'
-                                : 'Normal'}
-                            </Badge>
-                          </div>
-                        );
-                      })}
-                    </div>
-                  )}
-                </Card>
-
-                {/* QUICK ACTIONS */}
-                <Card className={styles.surfaceCard}>
-                  <div className={styles.cardHeaderRow}>
-                    <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
-                      Quick Actions
-                    </Text>
-                  </div>
-                  <div className={styles.quickActionsGrid}>
-                    {roleFlags.isAdmin && (
-                      <div
-                        className={styles.quickActionTile}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => handleTopNav('models')}
-                        onKeyDown={(e) => e.key === 'Enter' && handleTopNav('models')}
-                      >
-                        <DocumentTextRegular style={{ fontSize: 22, color: BRAND.blue }} />
-                        <Text size={200} weight="semibold">
-                          Create Annual Review
-                        </Text>
-                      </div>
-                    )}
-                    <div
-                      className={styles.quickActionTile}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => handleTopNav('models')}
-                      onKeyDown={(e) => e.key === 'Enter' && handleTopNav('models')}
-                    >
-                      <ShieldCheckmarkRegular style={{ fontSize: 22, color: BRAND.blue }} />
-                      <Text size={200} weight="semibold">
-                        View Model Inventory
-                      </Text>
-                    </div>
-                    <div
-                      className={styles.quickActionTile}
-                      role="button"
-                      tabIndex={0}
-                      onClick={() => window.open(SHAREPOINT_LIBRARY_URL, '_blank', 'noopener,noreferrer')}
-                      onKeyDown={(e) =>
-                        e.key === 'Enter' &&
-                        window.open(SHAREPOINT_LIBRARY_URL, '_blank', 'noopener,noreferrer')
-                      }
-                    >
-                      <FolderOpenRegular style={{ fontSize: 22, color: BRAND.blue }} />
-                      <Text size={200} weight="semibold">
-                        Open SharePoint Docs
-                      </Text>
-                    </div>
-                    {roleFlags.isAdmin && (
-                      <div
-                        className={styles.quickActionTile}
-                        role="button"
-                        tabIndex={0}
-                        onClick={() => handleTopNav('admin')}
-                        onKeyDown={(e) => e.key === 'Enter' && handleTopNav('admin')}
-                      >
-                        <SettingsRegular style={{ fontSize: 22, color: BRAND.blue }} />
-                        <Text size={200} weight="semibold">
-                          Manage Configuration
-                        </Text>
-                      </div>
-                    )}
-                  </div>
-                </Card>
-              </div>
-
-              {/* RIGHT: STATUS DONUT + RECENT ACTIVITY */}
-              <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
-                <Card className={styles.surfaceCard}>
-                  <div className={styles.cardHeaderRow}>
-                    <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
-                      Reviews by Status
-                    </Text>
-                    <Text size={200} style={{ color: BRAND.muted }}>
-                      {roleFlags.isAdmin ? 'All Active Scope' : 'My Scope'}
-                    </Text>
-                  </div>
-
-                  <div style={{ display: 'flex', alignItems: 'center', gap: 20, paddingTop: 6, paddingBottom: 6 }}>
-                    <svg width="108" height="108" viewBox="0 0 108 108" aria-label="Reviews by status chart">
-                      <circle cx="54" cy="54" r="40" fill="transparent" stroke="#E2E8F0" strokeWidth="14" />
-                      <g transform="rotate(-90 54 54)">
-                        {statusChart.segments.map((seg) =>
-                          seg.count > 0 ? (
-                            <circle
-                              key={seg.label}
-                              cx="54"
-                              cy="54"
-                              r="40"
-                              fill="transparent"
-                              stroke={seg.color}
-                              strokeWidth="14"
-                              strokeDasharray={seg.dashArray}
-                              strokeDashoffset={seg.dashOffset}
-                            />
-                          ) : null
-                        )}
-                      </g>
-                      <text x="54" y="51" textAnchor="middle" fontSize="20" fontWeight="700" fill={BRAND.navy}>
-                        {statusChart.total}
-                      </text>
-                      <text x="54" y="66" textAnchor="middle" fontSize="11" fill={BRAND.muted}>
-                        Total
-                      </text>
-                    </svg>
-
-                    <div style={{ display: 'flex', flexDirection: 'column', gap: 8, flex: 1 }}>
-                      {statusChart.segments.map((seg) => (
-                        <div
-                          key={seg.label}
-                          style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 8 }}
-                        >
-                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                            <span
-                              style={{
-                                width: 10,
-                                height: 10,
-                                borderRadius: '50%',
-                                backgroundColor: seg.color,
-                                display: 'inline-block',
-                              }}
-                            />
-                            <Text size={200}>{seg.label}</Text>
-                          </div>
-                          <Text size={200} weight="bold">
-                            {seg.count}
-                          </Text>
-                        </div>
-                      ))}
-                    </div>
-                  </div>
-                </Card>
-
-                <Card className={styles.surfaceCard}>
-                  <div className={styles.cardHeaderRow}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                      <HistoryRegular style={{ color: BRAND.navy }} />
-                      <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
-                        Recent Activity
-                      </Text>
-                    </div>
-                  </div>
-
-                  {relevantHistory.length === 0 ? (
-                    <Text size={200} style={{ color: BRAND.muted }}>
-                      No recent workflow events recorded for your scope.
-                    </Text>
-                  ) : (
-                    relevantHistory.map((h) => (
-                      <div key={h.id} className={styles.activityRow}>
-                        <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8 }}>
-                          <Text size={200} weight="semibold" style={{ color: BRAND.blue }}>
-                            {h.reviewNumber || h.name} — {h.actionLabel}
-                          </Text>
-                          <Text size={100} style={{ color: BRAND.muted, whiteSpace: 'nowrap' }}>
-                            {formatDateTimeShort(h.actionDate)}
-                          </Text>
-                        </div>
-                        <Text size={200} style={{ color: BRAND.text }}>
-                          By {h.performedByName}
-                          {h.fromStageLabel !== '—' || h.toStageLabel !== '—'
-                            ? ` • ${h.fromStageLabel} → ${h.toStageLabel}`
-                            : ''}
-                        </Text>
-                        {h.comments && (
-                          <Text size={100} style={{ color: BRAND.muted }}>
-                            {h.comments}
-                          </Text>
-                        )}
-                      </div>
-                    ))
-                  )}
-                </Card>
-              </div>
+        ) : !isAuthorizedOversight ? (
+          <Card className={styles.surfaceCard}>
+            <div className={styles.emptyState}>
+              <WarningRegular style={{ fontSize: 36, color: BRAND.warning }} />
+              <Text weight="bold" size={400}>
+                Authorized Oversight Roles Only
+              </Text>
+              <Text size={200}>
+                The All Reviews directory is restricted to Administrator, MRM Validator, Validation Manager, Validation Director, and Read Only roles. Please use My Reviews for your assigned assessments.
+              </Text>
+              <Button appearance="primary" onClick={() => handleTopNav('myReviews')}>
+                Go to My Reviews
+              </Button>
             </div>
-          </>
+          </Card>
         ) : (
           <>
-            <div className={styles.filterBar}>
-              <TabList
-                selectedValue={queueTab}
-                onTabSelect={(_, d) =>
-                  setQueueTab(d.value as 'all' | 'pending' | 'overdue' | 'returned' | 'completed')
-                }
-              >
-                <Tab value="all">All ({(roleFlags.isAdmin ? reviews : myRelevantReviews).length})</Tab>
-                <Tab value="pending">Pending</Tab>
-                <Tab value="overdue">Overdue ({kpis.overdueCount})</Tab>
-                <Tab value="returned">Returned ({kpis.returnedCount})</Tab>
-                <Tab value="completed">Completed ({kpis.completedCount})</Tab>
-              </TabList>
-
-              <div className={styles.filterControls}>
-                <FilterRegular style={{ color: BRAND.muted }} />
-                <Select
-                  aria-label="Filter by Review Status"
-                  value={filterStatus}
-                  onChange={(_, d) => setFilterStatus(d.value)}
-                  size="small"
-                >
-                  <option value="ALL">All Statuses</option>
-                  {Object.entries(STATUS_LABELS).map(([val, label]) => (
-                    <option key={val} value={val}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-
-                <Select
-                  aria-label="Filter by Current Stage"
-                  value={filterStage}
-                  onChange={(_, d) => setFilterStage(d.value)}
-                  size="small"
-                >
-                  <option value="ALL">All Stages</option>
-                  {Object.entries(STAGE_LABELS).map(([val, label]) => (
-                    <option key={val} value={val}>
-                      {label}
-                    </option>
-                  ))}
-                </Select>
-
-                <Select
-                  aria-label="Filter by Model Tier"
-                  value={filterTier}
-                  onChange={(_, d) => setFilterTier(d.value)}
-                  size="small"
-                >
-                  <option value="ALL">All Tiers</option>
-                  {distinctTiers.map((t) => (
-                    <option key={t} value={t}>
-                      {t}
-                    </option>
-                  ))}
-                </Select>
-
-                <Select
-                  aria-label="Filter by Review Year"
-                  value={filterYear}
-                  onChange={(_, d) => setFilterYear(d.value)}
-                  size="small"
-                >
-                  <option value="ALL">All Years</option>
-                  {distinctYears.map((yr) => (
-                    <option key={yr} value={String(yr)}>
-                      {yr}
-                    </option>
-                  ))}
-                </Select>
-              </div>
-            </div>
-
+            {/* MULTI-FILTER BAR */}
             <Card className={styles.surfaceCard}>
-              {queueBase.length === 0 ? (
+              <div className={styles.filterGrid}>
+                <div className={styles.filterField}>
+                  <span className={styles.filterLabel}>Review Year</span>
+                  <Select value={filterYear} onChange={(_, d) => setFilterYear(d.value)} aria-label="Review Year">
+                    <option value="ALL">All Years</option>
+                    {distinctYears.map((y) => (
+                      <option key={y} value={String(y)}>
+                        {y}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div className={styles.filterField}>
+                  <span className={styles.filterLabel}>Model Tier</span>
+                  <Select value={filterTier} onChange={(_, d) => setFilterTier(d.value)} aria-label="Model Tier">
+                    <option value="ALL">All Tiers</option>
+                    {distinctTiers.map((t) => (
+                      <option key={t} value={t}>
+                        {t}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div className={styles.filterField}>
+                  <span className={styles.filterLabel}>Model Category</span>
+                  <Select value={filterCategory} onChange={(_, d) => setFilterCategory(d.value)} aria-label="Model Category">
+                    <option value="ALL">All Categories</option>
+                    {categories.map((c) => (
+                      <option key={c.id} value={c.id}>
+                        {c.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div className={styles.filterField}>
+                  <span className={styles.filterLabel}>Status</span>
+                  <Select value={filterStatus} onChange={(_, d) => setFilterStatus(d.value)} aria-label="Review Status">
+                    <option value="ALL">All Statuses</option>
+                    {Object.entries(STATUS_LABELS).map(([val, label]) => (
+                      <option key={val} value={val}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div className={styles.filterField}>
+                  <span className={styles.filterLabel}>Department</span>
+                  <Select value={filterDepartment} onChange={(_, d) => setFilterDepartment(d.value)} aria-label="Department">
+                    <option value="ALL">All Departments</option>
+                    {departments.map((d) => (
+                      <option key={d.id} value={d.id}>
+                        {d.name}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div className={styles.filterField}>
+                  <span className={styles.filterLabel}>Stage</span>
+                  <Select value={filterStage} onChange={(_, d) => setFilterStage(d.value)} aria-label="Current Stage">
+                    <option value="ALL">All Stages</option>
+                    {Object.entries(STAGE_LABELS).map(([val, label]) => (
+                      <option key={val} value={val}>
+                        {label}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+
+                <div className={styles.filterField}>
+                  <span className={styles.filterLabel}>Assignee</span>
+                  <Select value={filterAssignee} onChange={(_, d) => setFilterAssignee(d.value)} aria-label="Current Assignee">
+                    <option value="ALL">All Assignees</option>
+                    {users
+                      .filter((u) => u.isActive)
+                      .map((u) => (
+                        <option key={u.id} value={u.id}>
+                          {u.displayName}
+                        </option>
+                      ))}
+                  </Select>
+                </div>
+
+                <div className={styles.filterField}>
+                  <span className={styles.filterLabel}>Workstream</span>
+                  <Select value={filterWorkstream} onChange={(_, d) => setFilterWorkstream(d.value)} aria-label="Workstream">
+                    <option value="ALL">All Workstreams</option>
+                    {distinctWorkstreams.map((w) => (
+                      <option key={w} value={w}>
+                        {w}
+                      </option>
+                    ))}
+                  </Select>
+                </div>
+              </div>
+
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10, alignItems: 'center', justifyContent: 'space-between' }}>
+                <Input
+                  contentBefore={<SearchRegular />}
+                  placeholder="Search by review no., model name, inventory ID, workstream, or assignee..."
+                  value={searchText}
+                  onChange={(_, d) => setSearchText(d.value)}
+                  style={{ flex: '1 1 320px', maxWidth: 520 }}
+                  aria-label="Search all annual reviews"
+                />
+                <Button appearance="subtle" icon={<FilterDismissRegular />} onClick={clearAllFilters}>
+                  Reset All Filters
+                </Button>
+              </div>
+            </Card>
+
+            {/* DATA GRID */}
+            <Card className={styles.surfaceCard}>
+              {filteredReviews.length === 0 ? (
                 <div className={styles.emptyState}>
                   <DocumentTextRegular style={{ fontSize: 36, color: BRAND.muted }} />
                   <Text weight="semibold" size={400}>
-                    You currently have no reviews matching these filters.
+                    No annual reviews match your current filter criteria.
                   </Text>
-                  <Text size={200}>
-                    Adjust your status, stage, or search filters to view other assigned reviews.
-                  </Text>
-                  <Button
-                    appearance="secondary"
-                    size="small"
-                    onClick={() => {
-                      setQueueTab('all');
-                      setFilterStatus('ALL');
-                      setFilterStage('ALL');
-                      setFilterTier('ALL');
-                      setFilterYear('ALL');
-                      setGlobalSearch('');
-                    }}
-                  >
+                  <Button appearance="secondary" size="small" onClick={clearAllFilters}>
                     Clear Filters
                   </Button>
                 </div>
               ) : (
-                <div style={{ overflowX: 'auto' }}>
-                  <div className={mergeClasses(styles.queueRow, styles.taskHeader)}>
-                    <span>Review No.</span>
-                    <span>Model Name</span>
-                    <span>Tier</span>
-                    <span>Review Status</span>
-                    <span>Current Stage</span>
-                    <span>Due Date</span>
-                    <span>Current Assignee</span>
-                    <span>Action</span>
+                <>
+                  <div style={{ overflowX: 'auto' }}>
+                    <div className={mergeClasses(styles.tableRow, styles.tableHeader)}>
+                      <span style={{ cursor: 'pointer' }} onClick={() => toggleSort('reviewNumber')}>
+                        Review No. {sortKey === 'reviewNumber' ? (sortAsc ? '▲' : '▼') : ''}
+                      </span>
+                      <span style={{ cursor: 'pointer' }} onClick={() => toggleSort('modelName')}>
+                        Model Name {sortKey === 'modelName' ? (sortAsc ? '▲' : '▼') : ''}
+                      </span>
+                      <span>Tier</span>
+                      <span>Category</span>
+                      <span>Department</span>
+                      <span>Workstream</span>
+                      <span>Stage</span>
+                      <span>Status</span>
+                      <span style={{ cursor: 'pointer' }} onClick={() => toggleSort('dueDate')}>
+                        Due Date {sortKey === 'dueDate' ? (sortAsc ? '▲' : '▼') : ''}
+                      </span>
+                      <span>Assignee</span>
+                      <span>Actions</span>
+                    </div>
+
+                    {pagedReviews.map((r) => {
+                      const badge = getStatusBadgeStyle(r.reviewStatus, r.isOverdue);
+                      return (
+                        <div
+                          key={r.id}
+                          className={styles.tableRow}
+                          onClick={() => handleOpenReview(r)}
+                          role="button"
+                          tabIndex={0}
+                          onKeyDown={(e) => e.key === 'Enter' && handleOpenReview(r)}
+                        >
+                          <Text weight="semibold" style={{ color: BRAND.blue }}>
+                            {r.reviewNumber}
+                          </Text>
+                          <div>
+                            <Text weight="semibold" size={300} style={{ display: 'block' }}>
+                              {r.modelName}
+                            </Text>
+                            <Text size={100} style={{ color: BRAND.muted }}>
+                              {r.modelInventoryId ? `${r.modelInventoryId} • ` : ''}Year {r.reviewYear}
+                            </Text>
+                          </div>
+                          <Badge appearance="outline" color="informative" size="small">
+                            {r.tierLabel}
+                          </Badge>
+                          <Text size={200}>{r.categoryName}</Text>
+                          <Text size={200}>{r.departmentName}</Text>
+                          <Text size={200}>{r.workstream}</Text>
+                          <Text size={200}>{r.currentStageLabel}</Text>
+                          <span
+                            className={styles.statusPill}
+                            style={{
+                              backgroundColor: badge.bg,
+                              color: badge.color,
+                              borderColor: badge.border,
+                            }}
+                          >
+                            {r.isOverdue ? 'Overdue' : r.reviewStatusLabel}
+                          </span>
+                          <Text
+                            size={200}
+                            weight={r.isOverdue ? 'semibold' : 'regular'}
+                            style={{ color: r.isOverdue ? BRAND.danger : BRAND.text }}
+                          >
+                            {formatDateShort(r.dueDate)}
+                          </Text>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                            <PersonRegular style={{ color: BRAND.muted, fontSize: 13 }} />
+                            <Text size={200}>{r.currentAssigneeName}</Text>
+                          </div>
+                          <Button
+                            size="small"
+                            appearance="outline"
+                            icon={<OpenRegular />}
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleOpenReview(r);
+                            }}
+                          >
+                            View
+                          </Button>
+                        </div>
+                      );
+                    })}
                   </div>
 
-                  {queueBase.map((rev) => {
-                    const badge = getStatusBadgeStyle(rev.reviewStatus, rev.isOverdue);
-                    return (
-                      <div
-                        key={rev.id}
-                        className={styles.queueRow}
-                        onClick={() => handleOpenReview(rev)}
-                        role="button"
-                        tabIndex={0}
-                        onKeyDown={(e) => e.key === 'Enter' && handleOpenReview(rev)}
+                  {/* PAGINATION */}
+                  <div className={styles.paginationBar}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                      <Text size={200} style={{ color: BRAND.muted }}>
+                        Showing {(currentPage - 1) * pageSize + 1} –{' '}
+                        {Math.min(currentPage * pageSize, filteredReviews.length)} of {filteredReviews.length}
+                      </Text>
+                      <Select
+                        size="small"
+                        value={String(pageSize)}
+                        onChange={(_, d) => setPageSize(Number(d.value))}
+                        aria-label="Rows per page"
                       >
-                        <Text weight="semibold" style={{ color: BRAND.blue }}>
-                          {rev.reviewNumber}
-                        </Text>
-                        <div>
-                          <Text weight="semibold" size={300} style={{ display: 'block' }}>
-                            {rev.modelName}
-                          </Text>
-                          <Text size={100} style={{ color: BRAND.muted }}>
-                            Year {rev.reviewYear}
-                          </Text>
-                        </div>
-                        <Badge appearance="outline" color="informative" size="small">
-                          {rev.modelTierLabel}
-                        </Badge>
-                        <span
-                          className={styles.statusPill}
-                          style={{
-                            backgroundColor: badge.bg,
-                            color: badge.color,
-                            borderColor: badge.border,
-                          }}
-                        >
-                          {rev.isOverdue ? `${rev.reviewStatusLabel} (Overdue)` : rev.reviewStatusLabel}
-                        </span>
-                        <Text size={200}>{rev.currentStageLabel}</Text>
-                        <Text
-                          size={200}
-                          weight={rev.isOverdue ? 'semibold' : 'regular'}
-                          style={{ color: rev.isOverdue ? BRAND.danger : BRAND.text }}
-                        >
-                          {formatDateShort(rev.dueDate)}
-                        </Text>
-                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
-                          <PersonRegular style={{ color: BRAND.muted, fontSize: 14 }} />
-                          <Text size={200}>{rev.currentAssigneeName}</Text>
-                        </div>
-                        <Button
-                          size="small"
-                          appearance="outline"
-                          icon={<OpenRegular />}
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleOpenReview(rev);
-                          }}
-                          aria-label={`Open ${rev.reviewNumber}`}
-                        >
-                          Open
-                        </Button>
-                      </div>
-                    );
-                  })}
-                </div>
+                        <option value="10">10 / page</option>
+                        <option value="25">25 / page</option>
+                        <option value="50">50 / page</option>
+                      </Select>
+                    </div>
+
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                      <Button
+                        size="small"
+                        appearance="subtle"
+                        icon={<ChevronLeftRegular />}
+                        disabled={currentPage <= 1}
+                        onClick={() => setCurrentPage((p) => Math.max(1, p - 1))}
+                        aria-label="Previous page"
+                      />
+                      <Text size={200} weight="semibold">
+                        Page {currentPage} of {totalPages}
+                      </Text>
+                      <Button
+                        size="small"
+                        appearance="subtle"
+                        icon={<ChevronRightRegular />}
+                        disabled={currentPage >= totalPages}
+                        onClick={() => setCurrentPage((p) => Math.min(totalPages, p + 1))}
+                        aria-label="Next page"
+                      />
+                    </div>
+                  </div>
+                </>
               )}
             </Card>
           </>
         )}
       </main>
 
-      {/* BRANDED FOOTER */}
       <footer className={styles.footer}>
         <span>© {new Date().getFullYear()} First Citizens India | Model Risk Management (IRIS)</span>
         <span>Secure • Compliant • Trusted</span>
@@ -1990,7 +1444,7 @@ function HomeAndMyReviewsBody(props: PageProps) {
 
 const GeneratedComponent = (props: PageProps) => (
   <PageErrorBoundary>
-    <HomeAndMyReviewsBody {...props} />
+    <AllReviewsBody {...props} />
   </PageErrorBoundary>
 );
 
