@@ -1,0 +1,715 @@
+import * as React from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Badge, Button, Card, Checkbox, Dialog, DialogActions, DialogBody, DialogContent,
+  DialogSurface, DialogTitle, Field, Input, MessageBar, MessageBarBody, MessageBarTitle,
+  Select, Spinner, Switch, Tab, TabList, Text, Textarea, makeStyles, mergeClasses,
+} from '@fluentui/react-components';
+import {
+  AddRegular, AppsListRegular, ArrowClockwiseRegular, ArrowLeftRegular,
+  CheckmarkCircleRegular, DismissRegular, DocumentTextRegular, EditRegular,
+  HomeRegular, SearchRegular, SettingsRegular, ShieldCheckmarkRegular,
+} from '@fluentui/react-icons';
+
+const FCI_LOGO_WEBRESOURCE = '';
+
+const PAGE_IDS = {
+  homeAndMyReviews: '',
+  allReviews: '',
+  modelInventory: '',
+  adminHub: '',         // Page 5A (Admin Hub, Users & Depts)
+  adminModelConfig: '', // Page 5B (Model Config)
+};
+
+const BRAND = {
+  navy: '#003B71', blue: '#005EB8', lightBlue: '#EAF4FB', border: '#D5E3EF',
+  text: '#1F2937', muted: '#64748B', success: '#107C10', warning: '#D97706',
+  danger: '#C50F1F', white: '#FFFFFF',
+};
+
+const TIERS = [
+  { value: 825790000, label: 'Tier 1' },
+  { value: 825790001, label: 'Tier 2' },
+  { value: 825790002, label: 'Tier 3' },
+  { value: 825790003, label: 'Tier 4' },
+];
+
+const RESPONSE_TYPE_FALLBACK = [
+  { value: 825790000, label: 'Yes/No' },
+  { value: 825790001, label: 'Agree/Disagree' },
+  { value: 825790002, label: 'Free Text' },
+  { value: 825790003, label: 'Numeric' },
+  { value: 825790004, label: 'Date' },
+  { value: 825790005, label: 'Dropdown' },
+  { value: 825790006, label: 'Multi-Select' },
+];
+
+interface QueryTableOptions { select?: string[]; filter?: string; orderBy?: string; pageSize?: number; }
+interface QueryTableResult { rows: Record<string, any>[]; hasMoreRows?: boolean; loadMoreRows?: () => Promise<QueryTableResult>; }
+interface DataApi {
+  queryTable: (tableName: string, options?: QueryTableOptions) => Promise<QueryTableResult>;
+  createRow: (tableName: string, data: Record<string, any>) => Promise<any>;
+  updateRow: (tableName: string, id: string, data: Record<string, any>) => Promise<any>;
+  getChoices?: (tableName: string, columnName: string) => Promise<Array<{ value: number; label: string }>>;
+}
+interface PageProps {
+  dataApi?: DataApi;
+  pageInput?: { recordId?: string; entityName?: string; data?: Record<string, unknown> };
+}
+
+interface QCategory {
+  id: string; name: string; description: string; displayOrder: number; isActive: boolean; usedCount: number;
+}
+interface QItem {
+  id: string; code: string; text: string; guidance: string;
+  categoryId: string; categoryName: string; responseTypeValue: number; responseTypeLabel: string;
+  displayOrder: number; version: number; mandatory: boolean;
+  commentReqNo: boolean; attachAllowed: boolean; attachReqNo: boolean;
+  findingAllowed: boolean; findingReqNo: boolean;
+  activeFrom: string; activeTo: string; isActive: boolean; snapshotCount: number;
+}
+interface RChoice {
+  id: string; label: string; questionId: string; questionCode: string; displayOrder: number; isActive: boolean;
+}
+interface TierAppRow {
+  id: string; name: string; questionId: string; tierValue: number; isActive: boolean;
+}
+
+function normalizeGuid(val: unknown): string {
+  if (val === undefined || val === null) return '';
+  const s = String(val).trim();
+  const match = s.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+  return match ? match[0].toLowerCase() : s.replace(/[{}]/g, '').toLowerCase();
+}
+function getFormatted(row: Record<string, any>, field: string): string {
+  const f = row?.[`${field}@OData.Community.Display.V1.FormattedValue`];
+  if (f !== undefined && f !== null && String(f).trim() !== '') return String(f);
+  const v = row?.[field];
+  return v !== undefined && v !== null ? String(v) : '';
+}
+function navigateToGenPage(pageId: string, params?: { entityName?: string; recordId?: string; data?: Record<string, unknown> }) {
+  const xrm = (window as any)?.Xrm || (window as any)?.parent?.Xrm;
+  if (xrm?.Navigation?.navigateTo && pageId) {
+    xrm.Navigation.navigateTo({
+      pageType: 'generative', pageId,
+      ...(params?.entityName ? { entityName: params.entityName } : {}),
+      ...(params?.recordId ? { recordId: params.recordId } : {}),
+      ...(params?.data ? { data: params.data } : {}),
+    }, { target: 1 }).catch((e: unknown) => console.error('Navigation error:', e));
+    return true;
+  }
+  return false;
+}
+
+const useStyles = makeStyles({
+  root: { height: '100%', overflowY: 'auto', boxSizing: 'border-box', backgroundColor: BRAND.lightBlue, color: BRAND.text, display: 'flex', flexDirection: 'column' },
+  topHeader: { backgroundColor: BRAND.white, borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: BRAND.border, padding: '10px 24px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px', position: 'sticky', top: '0px', zIndex: 20 },
+  logoMark: { height: '32px', borderRadius: '6px', backgroundColor: BRAND.navy, color: BRAND.white, padding: '0 10px', display: 'flex', alignItems: 'center', fontWeight: 700, fontSize: '14px' },
+  subNavBar: { backgroundColor: BRAND.navy, color: BRAND.white, padding: '6px 24px', display: 'flex', flexWrap: 'wrap', alignItems: 'center', justifyContent: 'space-between', gap: '12px' },
+  navBtn: { color: BRAND.white, backgroundColor: 'transparent', borderWidth: '0px', borderRadius: '6px', padding: '7px 12px', cursor: 'pointer', display: 'inline-flex', alignItems: 'center', gap: '6px', fontSize: '13px', fontWeight: 600, ':hover': { backgroundColor: 'rgba(255,255,255,0.14)' } },
+  navBtnActive: { backgroundColor: BRAND.blue },
+  contentArea: { padding: '20px 24px 28px 24px', display: 'flex', flexDirection: 'column', gap: '16px', flex: '1 1 auto', maxWidth: '1600px', width: '100%', margin: '0 auto', boxSizing: 'border-box' },
+  surfaceCard: { backgroundColor: BRAND.white, borderRadius: '8px', padding: '16px 18px', borderWidth: '1px', borderStyle: 'solid', borderColor: BRAND.border, boxShadow: 'none', display: 'flex', flexDirection: 'column', gap: '14px' },
+  catRow: { display: 'grid', gridTemplateColumns: '65px 1.3fr 2fr 95px 85px 145px', alignItems: 'center', gap: '10px', padding: '10px 0', borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: '#EEF4FA', minWidth: '680px' },
+  qRow: { display: 'grid', gridTemplateColumns: '60px 100px 1.8fr 1.1fr 110px 95px 85px 145px', alignItems: 'center', gap: '10px', padding: '10px 0', borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: '#EEF4FA', minWidth: '880px' },
+  choiceRow: { display: 'grid', gridTemplateColumns: '65px 1.4fr 1.2fr 90px 145px', alignItems: 'center', gap: '10px', padding: '10px 0', borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: '#EEF4FA', minWidth: '620px' },
+  matrixRow: { display: 'grid', gridTemplateColumns: '100px 1.8fr 1fr 80px 80px 80px 80px', alignItems: 'center', gap: '10px', padding: '10px 0', borderBottomWidth: '1px', borderBottomStyle: 'solid', borderBottomColor: '#EEF4FA', minWidth: '700px' },
+  tableHeader: { fontSize: '11px', fontWeight: 700, color: BRAND.muted, textTransform: 'uppercase', borderBottomColor: BRAND.border },
+  twoCol: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '12px', '@media (max-width: 640px)': { gridTemplateColumns: '1fr' } },
+  footer: { backgroundColor: BRAND.navy, color: BRAND.white, padding: '10px 24px', display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', fontSize: '12px' },
+});
+
+class PageErrorBoundary extends React.Component<{ children: React.ReactNode }, { hasError: boolean; message: string }> {
+  constructor(props: { children: React.ReactNode }) { super(props); this.state = { hasError: false, message: '' }; }
+  static getDerivedStateFromError(err: Error) { return { hasError: true, message: err?.message || 'Unexpected error' }; }
+  render() {
+    if (this.state.hasError) return <div style={{ padding: 24 }}><MessageBar intent="error"><MessageBarBody><MessageBarTitle>Error</MessageBarTitle>{this.state.message}</MessageBarBody></MessageBar></div>;
+    return this.props.children;
+  }
+}
+
+function AdminQuestionnaireBody(props: PageProps) {
+  const { dataApi, pageInput } = props;
+  const styles = useStyles();
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [noticeMsg, setNoticeMsg] = useState('');
+
+  const [activeTab, setActiveTab] = useState<'categories' | 'questions' | 'choices' | 'tierMatrix'>('categories');
+  const [searchText, setSearchText] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+  const [filterCatId, setFilterCatId] = useState('ALL');
+  const [filterQuestionId, setFilterQuestionId] = useState('ALL');
+
+  const [categories, setCategories] = useState<QCategory[]>([]);
+  const [questions, setQuestions] = useState<QItem[]>([]);
+  const [choices, setChoices] = useState<RChoice[]>([]);
+  const [tierApps, setTierApps] = useState<TierAppRow[]>([]);
+  const [tierOptions, setTierOptions] = useState(TIERS);
+  const [responseTypeOptions, setResponseTypeOptions] = useState(RESPONSE_TYPE_FALLBACK);
+
+  // Category Dialog
+  const [catDialogOpen, setCatDialogOpen] = useState(false);
+  const [editingCat, setEditingCat] = useState<QCategory | null>(null);
+  const [cName, setCName] = useState('');
+  const [cDesc, setCDesc] = useState('');
+  const [cOrder, setCOrder] = useState('1');
+  const [cActive, setCActive] = useState(true);
+
+  // Question Dialog
+  const [qDialogOpen, setQDialogOpen] = useState(false);
+  const [editingQ, setEditingQ] = useState<QItem | null>(null);
+  const [qCode, setQCode] = useState('');
+  const [qText, setQText] = useState('');
+  const [qGuidance, setQGuidance] = useState('');
+  const [qCatId, setQCatId] = useState('');
+  const [qType, setQType] = useState(String(RESPONSE_TYPE_FALLBACK[0].value));
+  const [qOrder, setQOrder] = useState('1');
+  const [qVersion, setQVersion] = useState('1');
+  const [qMandatory, setQMandatory] = useState(true);
+  const [qCommentReq, setQCommentReq] = useState(true);
+  const [qAttachAllow, setQAttachAllow] = useState(true);
+  const [qAttachReq, setQAttachReq] = useState(false);
+  const [qFindAllow, setQFindAllow] = useState(true);
+  const [qFindReq, setQFindReq] = useState(false);
+  const [qActiveFrom, setQActiveFrom] = useState('');
+  const [qActiveTo, setQActiveTo] = useState('');
+  const [qActive, setQActive] = useState(true);
+
+  // Choice Dialog
+  const [chDialogOpen, setChDialogOpen] = useState(false);
+  const [editingCh, setEditingCh] = useState<RChoice | null>(null);
+  const [chQuestionId, setChQuestionId] = useState('');
+  const [chLabel, setChLabel] = useState('');
+  const [chOrder, setChOrder] = useState('1');
+  const [chActive, setChActive] = useState(true);
+
+  const activeUserId = normalizeGuid(pageInput?.data?.activeUserId);
+
+  const fetchAllRows = useCallback(async (tableName: string, options: QueryTableOptions): Promise<Record<string, any>[]> => {
+    if (!dataApi) return [];
+    let res = await dataApi.queryTable(tableName, { ...options, pageSize: options.pageSize || 500 });
+    const all = [...(res.rows || [])];
+    while (res.hasMoreRows && res.loadMoreRows) {
+      res = await res.loadMoreRows();
+      all.push(...(res.rows || []));
+    }
+    return all;
+  }, [dataApi]);
+
+  const loadData = useCallback(async () => {
+    if (!dataApi) { setErrorMsg('Dataverse dataApi is not available. Bind the 5 required tables.'); setIsLoading(false); return; }
+    setIsLoading(true); setErrorMsg('');
+    try {
+      const [catRows, qRows, chRows, tierRows, snapRows] = await Promise.all([
+        fetchAllRows('cra2f_questioncategories', {
+          select: ['cra2f_questioncategoriesid', 'cra2f_categoryname', 'cra2f_description', 'cra2f_displayorder', 'cra2f_isactive'],
+          filter: 'statecode eq 0',
+          orderBy: 'cra2f_displayorder asc',
+        }),
+        fetchAllRows('cra2f_questions', {
+          select: [
+            'cra2f_questionsid', 'cra2f_questioncode', 'cra2f_questiontext', 'cra2f_guidancetext',
+            '_cra2f_questioncategory_value', 'cra2f_responsetype', 'cra2f_displayorder', 'cra2f_versionnumber',
+            'cra2f_mandatory', 'cra2f_commentrequiredforno', 'cra2f_attachmentallowed', 'cra2f_attachmentrequiredforno',
+            'cra2f_findingallowed', 'cra2f_findingrequiredforno', 'cra2f_activefrom', 'cra2f_activeto', 'cra2f_isactive',
+          ],
+          filter: 'statecode eq 0',
+          orderBy: 'cra2f_displayorder asc',
+        }),
+        fetchAllRows('cra2f_responsechoices', {
+          select: ['cra2f_responsechoicesid', 'cra2f_choicelabel', '_cra2f_questioncode_value', 'cra2f_displayorder', 'cra2f_isactive'],
+          filter: 'statecode eq 0',
+          orderBy: 'cra2f_displayorder asc',
+        }),
+        fetchAllRows('cra2f_modeltierapplicability', {
+          select: ['cra2f_modeltierapplicabilityid', 'cra2f_applicabilityname', '_cra2f_questioncode_value', 'cra2f_modeltier', 'cra2f_isactive'],
+          filter: 'statecode eq 0',
+        }),
+        fetchAllRows('cra2f_reviewquestions', {
+          select: ['cra2f_reviewquestionsid', '_cra2f_sourcequestion_value'],
+          filter: 'statecode eq 0',
+        }),
+      ]);
+
+      if (dataApi.getChoices) {
+        try { const rtc = await dataApi.getChoices('cra2f_questions', 'cra2f_responsetype'); if (rtc?.length) setResponseTypeOptions(rtc); } catch {}
+        try { const tc = await dataApi.getChoices('cra2f_modeltierapplicability', 'cra2f_modeltier'); if (tc?.length) setTierOptions(tc); } catch {}
+      }
+
+      const snapCountBySourceQ = new Map<string, number>();
+      snapRows.forEach((s) => {
+        const sq = normalizeGuid(s._cra2f_sourcequestion_value);
+        if (sq) snapCountBySourceQ.set(sq, (snapCountBySourceQ.get(sq) || 0) + 1);
+      });
+
+      const qCountByCat = new Map<string, number>();
+      qRows.forEach((q) => {
+        const cId = normalizeGuid(q._cra2f_questioncategory_value);
+        if (cId) qCountByCat.set(cId, (qCountByCat.get(cId) || 0) + 1);
+      });
+
+      const mappedCats: QCategory[] = catRows.map((c) => {
+        const id = normalizeGuid(c.cra2f_questioncategoriesid);
+        return {
+          id, name: c.cra2f_categoryname || '', description: c.cra2f_description || '',
+          displayOrder: Number(c.cra2f_displayorder) || 0,
+          isActive: c.cra2f_isactive !== false && c.cra2f_isactive !== 0,
+          usedCount: qCountByCat.get(id) || 0,
+        };
+      });
+      const catMap = new Map(mappedCats.map((c) => [c.id, c.name]));
+
+      const mappedQs: QItem[] = qRows.map((q) => {
+        const id = normalizeGuid(q.cra2f_questionsid);
+        const cId = normalizeGuid(q._cra2f_questioncategory_value);
+        return {
+          id, code: q.cra2f_questioncode || '', text: q.cra2f_questiontext || '', guidance: q.cra2f_guidancetext || '',
+          categoryId: cId, categoryName: getFormatted(q, '_cra2f_questioncategory_value') || catMap.get(cId) || '—',
+          responseTypeValue: Number(q.cra2f_responsetype) || RESPONSE_TYPE_FALLBACK[0].value,
+          responseTypeLabel: getFormatted(q, 'cra2f_responsetype') || 'Yes/No',
+          displayOrder: Number(q.cra2f_displayorder) || 0,
+          version: Number(q.cra2f_versionnumber) || 1,
+          mandatory: Boolean(q.cra2f_mandatory),
+          commentReqNo: Boolean(q.cra2f_commentrequiredforno),
+          attachAllowed: Boolean(q.cra2f_attachmentallowed),
+          attachReqNo: Boolean(q.cra2f_attachmentrequiredforno),
+          findingAllowed: Boolean(q.cra2f_findingallowed),
+          findingReqNo: Boolean(q.cra2f_findingrequiredforno),
+          activeFrom: q.cra2f_activefrom ? String(q.cra2f_activefrom).slice(0, 10) : '',
+          activeTo: q.cra2f_activeto ? String(q.cra2f_activeto).slice(0, 10) : '',
+          isActive: q.cra2f_isactive !== false && q.cra2f_isactive !== 0,
+          snapshotCount: snapCountBySourceQ.get(id) || 0,
+        };
+      });
+      const qMap = new Map(mappedQs.map((q) => [q.id, q.code]));
+
+      setCategories(mappedCats);
+      setQuestions(mappedQs);
+      setChoices(chRows.map((ch) => {
+        const qId = normalizeGuid(ch._cra2f_questioncode_value);
+        return {
+          id: normalizeGuid(ch.cra2f_responsechoicesid),
+          label: ch.cra2f_choicelabel || '',
+          questionId: qId,
+          questionCode: getFormatted(ch, '_cra2f_questioncode_value') || qMap.get(qId) || 'Unassigned',
+          displayOrder: Number(ch.cra2f_displayorder) || 0,
+          isActive: ch.cra2f_isactive !== false && ch.cra2f_isactive !== 0,
+        };
+      }));
+      setTierApps(tierRows.map((t) => ({
+        id: normalizeGuid(t.cra2f_modeltierapplicabilityid),
+        name: t.cra2f_applicabilityname || '',
+        questionId: normalizeGuid(t._cra2f_questioncode_value),
+        tierValue: Number(t.cra2f_modeltier),
+        isActive: t.cra2f_isactive !== false && t.cra2f_isactive !== 0,
+      })));
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to load Questionnaire Configuration.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [dataApi, fetchAllRows]);
+
+  useEffect(() => { loadData(); }, [loadData]);
+
+  const filterCheck = useCallback((isActive: boolean, text: string) => {
+    if (statusFilter === 'ACTIVE' && !isActive) return false;
+    if (statusFilter === 'INACTIVE' && isActive) return false;
+    const q = searchText.trim().toLowerCase();
+    return !q || text.toLowerCase().includes(q);
+  }, [statusFilter, searchText]);
+
+  const filteredCategories = useMemo(() => categories.filter((c) => filterCheck(c.isActive, `${c.name} ${c.description}`)), [categories, filterCheck]);
+  const filteredQuestions = useMemo(() => questions.filter((q) => {
+    if (filterCatId !== 'ALL' && q.categoryId !== filterCatId) return false;
+    return filterCheck(q.isActive, `${q.code} ${q.text} ${q.categoryName}`);
+  }), [questions, filterCatId, filterCheck]);
+  const filteredChoices = useMemo(() => choices.filter((ch) => {
+    if (filterQuestionId !== 'ALL' && ch.questionId !== filterQuestionId) return false;
+    return filterCheck(ch.isActive, `${ch.label} ${ch.questionCode}`);
+  }), [choices, filterQuestionId, filterCheck]);
+
+  // Save Category
+  const saveCategory = async () => {
+    if (!dataApi || !cName.trim()) { setErrorMsg('Category Name is required.'); return; }
+    if (editingCat && !cActive && editingCat.usedCount > 0) {
+      setErrorMsg(`Cannot deactivate "${editingCat.name}" while ${editingCat.usedCount} question(s) reference it.`);
+      return;
+    }
+    setIsSaving(true); setErrorMsg(''); setSuccessMsg('');
+    try {
+      const payload = {
+        cra2f_categoryname: cName.trim(),
+        cra2f_description: cDesc.trim() || null,
+        cra2f_displayorder: Number(cOrder) || 1,
+        cra2f_isactive: cActive,
+      };
+      if (editingCat) await dataApi.updateRow('cra2f_questioncategories', editingCat.id, payload);
+      else await dataApi.createRow('cra2f_questioncategories', payload);
+      setCatDialogOpen(false);
+      setSuccessMsg(`Saved category "${cName.trim()}".`);
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to save category.'); }
+    finally { setIsSaving(false); }
+  };
+
+  // Save Question (Locks Code & Response Type if snapshotted in Review Questions)
+  const saveQuestion = async () => {
+    if (!dataApi || !qCode.trim() || !qText.trim() || !qCatId) {
+      setErrorMsg('Question Code, Question Text, and Category are required.');
+      return;
+    }
+    setIsSaving(true); setErrorMsg(''); setSuccessMsg('');
+    try {
+      const payload: Record<string, any> = {
+        cra2f_questiontext: qText.trim(),
+        cra2f_guidancetext: qGuidance.trim() || null,
+        cra2f_displayorder: Number(qOrder) || 1,
+        cra2f_versionnumber: Number(qVersion) || 1,
+        cra2f_mandatory: qMandatory,
+        cra2f_commentrequiredforno: qCommentReq,
+        cra2f_attachmentallowed: qAttachAllow,
+        cra2f_attachmentrequiredforno: qAttachReq,
+        cra2f_findingallowed: qFindAllow,
+        cra2f_findingrequiredforno: qFindReq,
+        cra2f_activefrom: qActiveFrom ? new Date(qActiveFrom).toISOString() : null,
+        cra2f_activeto: qActiveTo ? new Date(qActiveTo).toISOString() : null,
+        cra2f_isactive: qActive,
+        _cra2f_questioncategory_value: `/cra2f_questioncategories(${qCatId})`,
+      };
+      if (!editingQ || editingQ.snapshotCount === 0) {
+        payload.cra2f_questioncode = qCode.trim();
+        payload.cra2f_responsetype = Number(qType);
+      }
+      if (editingQ) await dataApi.updateRow('cra2f_questions', editingQ.id, payload);
+      else await dataApi.createRow('cra2f_questions', payload);
+      setQDialogOpen(false);
+      setSuccessMsg(`Saved question "${qCode.trim()}".`);
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to save question.'); }
+    finally { setIsSaving(false); }
+  };
+
+  // Save Choice
+  const saveChoice = async () => {
+    if (!dataApi || !chQuestionId || !chLabel.trim()) { setErrorMsg('Parent Question and Choice Label are required.'); return; }
+    setIsSaving(true); setErrorMsg(''); setSuccessMsg('');
+    try {
+      const payload = {
+        cra2f_choicelabel: chLabel.trim(),
+        cra2f_displayorder: Number(chOrder) || 1,
+        cra2f_isactive: chActive,
+        _cra2f_questioncode_value: `/cra2f_questions(${chQuestionId})`,
+      };
+      if (editingCh) await dataApi.updateRow('cra2f_responsechoices', editingCh.id, payload);
+      else await dataApi.createRow('cra2f_responsechoices', payload);
+      setChDialogOpen(false);
+      setSuccessMsg(`Saved response choice "${chLabel.trim()}".`);
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to save response choice.'); }
+    finally { setIsSaving(false); }
+  };
+
+  // Toggle Tier Applicability Matrix Cell
+  const toggleTierCell = async (q: QItem, tierVal: number, tierLabel: string) => {
+    if (!dataApi || isSaving) return;
+    setIsSaving(true); setErrorMsg('');
+    try {
+      const existing = tierApps.find((t) => t.questionId === q.id && t.tierValue === tierVal);
+      if (existing) {
+        await dataApi.updateRow('cra2f_modeltierapplicability', existing.id, { cra2f_isactive: !existing.isActive });
+      } else {
+        await dataApi.createRow('cra2f_modeltierapplicability', {
+          cra2f_applicabilityname: `${q.code} - ${tierLabel}`,
+          cra2f_modeltier: tierVal,
+          cra2f_isactive: true,
+          _cra2f_questioncode_value: `/cra2f_questions(${q.id})`,
+        });
+      }
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to toggle tier applicability.'); }
+    finally { setIsSaving(false); }
+  };
+
+  const handleNav = (pageId: string, label: string, data?: Record<string, unknown>) => {
+    setNoticeMsg('');
+    if (!navigateToGenPage(pageId, { data: { ...data, activeUserId } })) {
+      setNoticeMsg(`Configure ${label} GUID in PAGE_IDS at the top of this file.`);
+    }
+  };
+
+  return (
+    <div className={styles.root}>
+      <header className={styles.topHeader}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12 }}>
+          {FCI_LOGO_WEBRESOURCE ? <img src={FCI_LOGO_WEBRESOURCE} alt="FCI Logo" style={{ height: 32, objectFit: 'contain' }} /> : <div className={styles.logoMark}>FCI</div>}
+          <div>
+            <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+              <Text weight="bold" size={400} style={{ color: BRAND.navy }}>IRIS</Text>
+              <Badge appearance="filled" color="brand" size="small">Admin — Questionnaire Config</Badge>
+            </div>
+            <Text size={200} style={{ color: BRAND.muted }}>Tier 1–4 Model Annual Review Management System</Text>
+          </div>
+        </div>
+        <Button size="small" appearance="secondary" icon={<ArrowLeftRegular />} onClick={() => handleNav(PAGE_IDS.adminHub, 'Page 5A (Admin Hub)')}>Admin Home</Button>
+      </header>
+
+      <nav className={styles.subNavBar}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <button type="button" className={styles.navBtn} onClick={() => handleNav(PAGE_IDS.homeAndMyReviews, 'Page 1 (Home)', { screen: 'home' })}><HomeRegular /> Home</button>
+          <button type="button" className={styles.navBtn} onClick={() => handleNav(PAGE_IDS.allReviews, 'Page 2 (All Reviews)')}><AppsListRegular /> All Reviews</button>
+          <button type="button" className={styles.navBtn} onClick={() => handleNav(PAGE_IDS.modelInventory, 'Page 3 (Model Inventory)')}><ShieldCheckmarkRegular /> Model Inventory</button>
+          <button type="button" className={styles.navBtn} onClick={() => handleNav(PAGE_IDS.adminModelConfig, 'Page 5B (Model Config)')}><SettingsRegular /> Model Config (5B)</button>
+          <button type="button" className={mergeClasses(styles.navBtn, styles.navBtnActive)}><DocumentTextRegular /> Questionnaire Config (5C)</button>
+        </div>
+        <Button size="small" appearance="subtle" icon={<ArrowClockwiseRegular />} onClick={loadData} style={{ color: BRAND.white }}>Refresh</Button>
+      </nav>
+
+      <main className={styles.contentArea}>
+        {errorMsg && <MessageBar intent="error"><MessageBarBody><MessageBarTitle>Error</MessageBarTitle>{errorMsg}</MessageBarBody></MessageBar>}
+        {successMsg && <MessageBar intent="success"><MessageBarBody>{successMsg}</MessageBarBody></MessageBar>}
+        {noticeMsg && <MessageBar intent="info"><MessageBarBody>{noticeMsg}</MessageBarBody></MessageBar>}
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <Text size={600} weight="bold" style={{ color: BRAND.navy, display: 'block' }}>Questionnaire & Tier Configuration</Text>
+            <Text size={300} style={{ color: BRAND.muted }}>Historical review snapshots remain immutable; questions used in active/past reviews lock structural keys</Text>
+          </div>
+          <TabList selectedValue={activeTab} onTabSelect={(_, d) => setActiveTab(d.value as any)}>
+            <Tab value="categories">Categories ({categories.length})</Tab>
+            <Tab value="questions">Questions ({questions.length})</Tab>
+            <Tab value="choices">Response Choices ({choices.length})</Tab>
+            <Tab value="tierMatrix">Tier Applicability Matrix</Tab>
+          </TabList>
+        </div>
+
+        <Card className={styles.surfaceCard}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+              <Input contentBefore={<SearchRegular />} placeholder="Search..." value={searchText} onChange={(_, d) => setSearchText(d.value)} style={{ width: 220 }} />
+              <Select value={statusFilter} onChange={(_, d) => setStatusFilter(d.value as any)}>
+                <option value="ALL">All Statuses</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option>
+              </Select>
+              {(activeTab === 'questions' || activeTab === 'tierMatrix') && (
+                <Select value={filterCatId} onChange={(_, d) => setFilterCatId(d.value)}>
+                  <option value="ALL">All Categories</option>
+                  {categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}
+                </Select>
+              )}
+              {activeTab === 'choices' && (
+                <Select value={filterQuestionId} onChange={(_, d) => setFilterQuestionId(d.value)}>
+                  <option value="ALL">All Questions</option>
+                  {questions.map((q) => <option key={q.id} value={q.id}>{q.code}</option>)}
+                </Select>
+              )}
+            </div>
+
+            {activeTab === 'categories' && <Button appearance="primary" icon={<AddRegular />} onClick={() => {
+              setEditingCat(null); setCName(''); setCDesc(''); setCOrder(String(categories.length + 1)); setCActive(true); setCatDialogOpen(true);
+            }}>Add Category</Button>}
+            {activeTab === 'questions' && <Button appearance="primary" icon={<AddRegular />} onClick={() => {
+              setEditingQ(null); setQCode(''); setQText(''); setQGuidance(''); setQCatId(categories[0]?.id || '');
+              setQType(String(responseTypeOptions[0]?.value ?? 825790000)); setQOrder(String(questions.length + 1)); setQVersion('1');
+              setQMandatory(true); setQCommentReq(true); setQAttachAllow(true); setQAttachReq(false); setQFindAllow(true); setQFindReq(false);
+              setQActiveFrom(new Date().toISOString().slice(0, 10)); setQActiveTo(''); setQActive(true); setQDialogOpen(true);
+            }}>Add Question</Button>}
+            {activeTab === 'choices' && <Button appearance="primary" icon={<AddRegular />} onClick={() => {
+              setEditingCh(null); setChQuestionId(questions[0]?.id || ''); setChLabel(''); setChOrder('1'); setChActive(true); setChDialogOpen(true);
+            }}>Add Choice</Button>}
+          </div>
+
+          {isLoading ? (
+            <div style={{ padding: 48, display: 'flex', justifyContent: 'center', gap: 12 }}><Spinner /><Text>Loading Questionnaire Configuration...</Text></div>
+          ) : activeTab === 'categories' ? (
+            <div style={{ overflowX: 'auto' }}>
+              <div className={mergeClasses(styles.catRow, styles.tableHeader)}>
+                <span>Order</span><span>Category Name</span><span>Description</span><span>Questions</span><span>Status</span><span>Actions</span>
+              </div>
+              {filteredCategories.map((c) => (
+                <div key={c.id} className={styles.catRow}>
+                  <Text weight="semibold">{c.displayOrder}</Text>
+                  <Text weight="semibold">{c.name}</Text>
+                  <Text size={200}>{c.description || '—'}</Text>
+                  <Badge appearance="outline" color="informative">{c.usedCount}</Badge>
+                  <Badge appearance="tint" color={c.isActive ? 'success' : 'danger'}>{c.isActive ? 'Active' : 'Inactive'}</Badge>
+                  <Button size="small" appearance="subtle" icon={<EditRegular />} onClick={() => {
+                    setEditingCat(c); setCName(c.name); setCDesc(c.description); setCOrder(String(c.displayOrder)); setCActive(c.isActive); setCatDialogOpen(true);
+                  }}>Edit</Button>
+                </div>
+              ))}
+            </div>
+          ) : activeTab === 'questions' ? (
+            <div style={{ overflowX: 'auto' }}>
+              <div className={mergeClasses(styles.qRow, styles.tableHeader)}>
+                <span>Order</span><span>Code</span><span>Question Text</span><span>Category</span><span>Response Type</span><span>Snapshots</span><span>Status</span><span>Actions</span>
+              </div>
+              {filteredQuestions.map((q) => (
+                <div key={q.id} className={styles.qRow}>
+                  <Text>{q.displayOrder}</Text>
+                  <Badge appearance="filled" color="brand">{q.code}</Badge>
+                  <div>
+                    <Text size={200} weight="semibold" style={{ display: 'block' }}>{q.text}</Text>
+                    <Text size={100} style={{ color: BRAND.muted }}>v{q.version} {q.mandatory ? '• Mandatory' : ''} {q.commentReqNo ? '• Comment on No' : ''}</Text>
+                  </div>
+                  <Text size={200}>{q.categoryName}</Text>
+                  <Badge appearance="outline" color="informative">{q.responseTypeLabel}</Badge>
+                  <Badge appearance="tint" color={q.snapshotCount > 0 ? 'warning' : 'subtle'}>{q.snapshotCount} review(s)</Badge>
+                  <Badge appearance="tint" color={q.isActive ? 'success' : 'danger'}>{q.isActive ? 'Active' : 'Inactive'}</Badge>
+                  <Button size="small" appearance="subtle" icon={<EditRegular />} onClick={() => {
+                    setEditingQ(q); setQCode(q.code); setQText(q.text); setQGuidance(q.guidance); setQCatId(q.categoryId);
+                    setQType(String(q.responseTypeValue)); setQOrder(String(q.displayOrder)); setQVersion(String(q.version));
+                    setQMandatory(q.mandatory); setQCommentReq(q.commentReqNo); setQAttachAllow(q.attachAllowed); setQAttachReq(q.attachReqNo);
+                    setQFindAllow(q.findingAllowed); setQFindReq(q.findingReqNo); setQActiveFrom(q.activeFrom); setQActiveTo(q.activeTo); setQActive(q.isActive); setQDialogOpen(true);
+                  }}>Edit</Button>
+                </div>
+              ))}
+            </div>
+          ) : activeTab === 'choices' ? (
+            <div style={{ overflowX: 'auto' }}>
+              <div className={mergeClasses(styles.choiceRow, styles.tableHeader)}>
+                <span>Order</span><span>Choice Label</span><span>Question Code</span><span>Status</span><span>Actions</span>
+              </div>
+              {filteredChoices.map((ch) => (
+                <div key={ch.id} className={styles.choiceRow}>
+                  <Text>{ch.displayOrder}</Text>
+                  <Text weight="semibold">{ch.label}</Text>
+                  <Badge appearance="outline" color="informative">{ch.questionCode}</Badge>
+                  <Badge appearance="tint" color={ch.isActive ? 'success' : 'danger'}>{ch.isActive ? 'Active' : 'Inactive'}</Badge>
+                  <Button size="small" appearance="subtle" icon={<EditRegular />} onClick={() => {
+                    setEditingCh(ch); setChQuestionId(ch.questionId); setChLabel(ch.label); setChOrder(String(ch.displayOrder)); setChActive(ch.isActive); setChDialogOpen(true);
+                  }}>Edit</Button>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ overflowX: 'auto' }}>
+              <div className={mergeClasses(styles.matrixRow, styles.tableHeader)}>
+                <span>Code</span><span>Question</span><span>Category</span>
+                {tierOptions.map((t) => <span key={t.value} style={{ textAlign: 'center' }}>{t.label}</span>)}
+              </div>
+              {filteredQuestions.map((q) => (
+                <div key={q.id} className={styles.matrixRow}>
+                  <Badge appearance="filled" color="brand">{q.code}</Badge>
+                  <Text size={200}>{q.text}</Text>
+                  <Text size={200} style={{ color: BRAND.muted }}>{q.categoryName}</Text>
+                  {tierOptions.map((t) => {
+                    const row = tierApps.find((a) => a.questionId === q.id && a.tierValue === t.value);
+                    const checked = Boolean(row?.isActive);
+                    return (
+                      <div key={t.value} style={{ display: 'flex', justifyContent: 'center' }}>
+                        <Checkbox checked={checked} disabled={isSaving} aria-label={`${q.code} ${t.label}`} onChange={() => toggleTierCell(q, t.value, t.label)} />
+                      </div>
+                    );
+                  })}
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </main>
+
+      {/* CATEGORY DIALOG */}
+      <Dialog open={catDialogOpen} onOpenChange={(_, d) => setCatDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 460 }}>
+          <DialogBody>
+            <DialogTitle action={<Button appearance="subtle" icon={<DismissRegular />} aria-label="Close" onClick={() => setCatDialogOpen(false)} />}>{editingCat ? 'Edit Category' : 'Add Question Category'}</DialogTitle>
+            <DialogContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+                <Field label="Category Name" required><Input value={cName} onChange={(_, d) => setCName(d.value)} /></Field>
+                <Field label="Display Order" required><Input type="number" value={cOrder} onChange={(_, d) => setCOrder(d.value)} /></Field>
+                <Field label="Description"><Textarea rows={2} value={cDesc} onChange={(_, d) => setCDesc(d.value)} /></Field>
+                <Switch checked={cActive} onChange={(_, d) => setCActive(d.checked)} label={cActive ? 'Active' : 'Inactive'} />
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setCatDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+              <Button appearance="primary" onClick={saveCategory} disabled={isSaving}>{isSaving ? 'Saving...' : 'Save Category'}</Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+
+      {/* QUESTION DIALOG */}
+      <Dialog open={qDialogOpen} onOpenChange={(_, d) => setQDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 660 }}>
+          <DialogBody>
+            <DialogTitle action={<Button appearance="subtle" icon={<DismissRegular />} aria-label="Close" onClick={() => setQDialogOpen(false)} />}>{editingQ ? `Edit Question: ${editingQ.code}` : 'Add Master Question'}</DialogTitle>
+            <DialogContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+                {editingQ && editingQ.snapshotCount > 0 && (
+                  <MessageBar intent="warning"><MessageBarBody>Used in {editingQ.snapshotCount} existing review snapshot(s). Question Code and Response Type are locked to preserve historical integrity.</MessageBarBody></MessageBar>
+                )}
+                <div className={styles.twoCol}>
+                  <Field label="Question Code" required><Input disabled={Boolean(editingQ && editingQ.snapshotCount > 0)} value={qCode} onChange={(_, d) => setQCode(d.value)} placeholder="e.g. MON-07" /></Field>
+                  <Field label="Question Category" required><Select value={qCatId} onChange={(_, d) => setQCatId(d.value)}>{categories.map((c) => <option key={c.id} value={c.id}>{c.name}</option>)}</Select></Field>
+                </div>
+                <Field label="Question Text" required><Textarea rows={2} value={qText} onChange={(_, d) => setQText(d.value)} /></Field>
+                <Field label="Guidance Text"><Textarea rows={2} value={qGuidance} onChange={(_, d) => setQGuidance(d.value)} /></Field>
+                <div className={styles.twoCol}>
+                  <Field label="Response Type" required><Select disabled={Boolean(editingQ && editingQ.snapshotCount > 0)} value={qType} onChange={(_, d) => setQType(d.value)}>{responseTypeOptions.map((r) => <option key={r.value} value={String(r.value)}>{r.label}</option>)}</Select></Field>
+                  <div className={styles.twoCol}>
+                    <Field label="Display Order"><Input type="number" value={qOrder} onChange={(_, d) => setQOrder(d.value)} /></Field>
+                    <Field label="Version" required><Input type="number" value={qVersion} onChange={(_, d) => setQVersion(d.value)} /></Field>
+                  </div>
+                </div>
+                <div className={styles.twoCol}>
+                  <Field label="Active From"><Input type="date" value={qActiveFrom} onChange={(_, d) => setQActiveFrom(d.value)} /></Field>
+                  <Field label="Active To"><Input type="date" value={qActiveTo} onChange={(_, d) => setQActiveTo(d.value)} /></Field>
+                </div>
+                <div className={styles.twoCol}>
+                  <Checkbox checked={qMandatory} onChange={(_, d) => setQMandatory(Boolean(d.checked))} label="Mandatory Question" />
+                  <Checkbox checked={qCommentReq} onChange={(_, d) => setQCommentReq(Boolean(d.checked))} label="Comment Required for No" />
+                  <Checkbox checked={qAttachAllow} onChange={(_, d) => setQAttachAllow(Boolean(d.checked))} label="Attachment Allowed" />
+                  <Checkbox checked={qAttachReq} onChange={(_, d) => setQAttachReq(Boolean(d.checked))} label="Attachment Required for No" />
+                  <Checkbox checked={qFindAllow} onChange={(_, d) => setQFindAllow(Boolean(d.checked))} label="Finding Allowed" />
+                  <Checkbox checked={qFindReq} onChange={(_, d) => setQFindReq(Boolean(d.checked))} label="Finding Required for No" />
+                </div>
+                <Switch checked={qActive} onChange={(_, d) => setQActive(d.checked)} label={qActive ? 'Active (Included in Future Reviews)' : 'Inactive (Retired)'} />
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setQDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+              <Button appearance="primary" onClick={saveQuestion} disabled={isSaving}>{isSaving ? 'Saving...' : 'Save Question'}</Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+
+      {/* CHOICE DIALOG */}
+      <Dialog open={chDialogOpen} onOpenChange={(_, d) => setChDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 460 }}>
+          <DialogBody>
+            <DialogTitle action={<Button appearance="subtle" icon={<DismissRegular />} aria-label="Close" onClick={() => setChDialogOpen(false)} />}>{editingCh ? 'Edit Response Choice' : 'Add Response Choice'}</DialogTitle>
+            <DialogContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+                <Field label="Question Code" required><Select value={chQuestionId} onChange={(_, d) => setChQuestionId(d.value)}>{questions.map((q) => <option key={q.id} value={q.id}>{q.code}</option>)}</Select></Field>
+                <Field label="Choice Label" required><Input value={chLabel} onChange={(_, d) => setChLabel(d.value)} /></Field>
+                <Field label="Display Order" required><Input type="number" value={chOrder} onChange={(_, d) => setChOrder(d.value)} /></Field>
+                <Switch checked={chActive} onChange={(_, d) => setChActive(d.checked)} label={chActive ? 'Active' : 'Inactive'} />
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setChDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+              <Button appearance="primary" onClick={saveChoice} disabled={isSaving}>{isSaving ? 'Saving...' : 'Save Choice'}</Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+
+      <footer className={styles.footer}>
+        <span>© {new Date().getFullYear()} First Citizens India | Model Risk Management (IRIS)</span>
+        <span>Secure • Compliant • Trusted</span>
+      </footer>
+    </div>
+  );
+}
+
+const GeneratedComponent = (props: PageProps) => (
+  <PageErrorBoundary><AdminQuestionnaireBody {...props} /></PageErrorBoundary>
+);
+
+export default GeneratedComponent;
