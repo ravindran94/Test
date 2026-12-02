@@ -1,0 +1,31 @@
+Build a banking administration page for "IRIS — Tier 1–4 Model Annual Review Management System" (First Citizens India) titled "Model Configuration". Use React, TypeScript, and Fluent UI v9 (@fluentui/react-components and @fluentui/react-icons) with clean responsive desktop layout (1024px–1920px), 6–8px corner radius, subtle 1px borders (#D5E3EF), white content surfaces (#FFFFFF) on a light blue page background (#EAF4FB), dark navy secondary navigation bar (#003B71), primary blue action buttons (#005EB8), green/red active status badges (#107C10 / #C50F1F), and muted gray secondary text (#64748B).
+
+1. Header, Navigation Shell & Footer:
+- Sticky white top header showing an "FCI" navy badge, "IRIS" title, "Admin — Model Configuration" badge, subtitle "Tier 1–4 Model Annual Review Management System", a "Back to Admin Home" button, and the signed-in user's avatar.
+- Full-width navy (#003B71) sub-navigation bar with tabs/buttons for Home, All Reviews, Model Inventory, Model Config (active in #005EB8), Questionnaire Config, and a Refresh button on the right.
+- Full-width navy footer showing "© First Citizens India | Model Risk Management (IRIS)" and "Secure • Compliant • Trusted".
+
+2. Tabs & Toolbar:
+- Page header "Model Configuration" with subtitle "Maintain Model Types, Model Categories, and review active Model assignments".
+- 3 tabs showing live counts: "Model Types (X)", "Model Categories (X)", and "Models (X)".
+- Inside the white main card, include a filter toolbar with a Search input (filtering by name, description, model ID, or department) and an Active Status dropdown ("All Statuses", "Active", "Inactive").
+- On the right of the toolbar:
+  - In "Model Types" tab: primary "+ Add Model Type" button.
+  - In "Model Categories" tab: primary "+ Add Model Category" button.
+  - In "Models" tab: primary "Manage in Model Inventory" button.
+
+3. Data Tables & Columns:
+- Load all 5 bound tables concurrently using Promise.all (filtering statecode eq 0). Normalize any GUIDs returned from lookup _<field>_value paths (extracting the lowercase UUID regex) before matching IDs across tables.
+- "Model Types" tab (table cra2f_modeltypes) and "Model Categories" tab (table cra2f_modelcategories):
+  - Columns: Name (cra2f_modeltypename or cra2f_modelcategoryname), Description (cra2f_description), Usage (badge showing how many rows in cra2f_models reference this item via _cra2f_modeltypename_value or _cra2f_modelcategoryname_value), Status (Active/Inactive badge from cra2f_isactive), and Actions ("Edit" button + "Activate / Deactivate" toggle button).
+- "Models" tab (read-only summary from cra2f_models):
+  - Columns: Model ID (cra2f_modelinventoryid), Model Name (cra2f_modelname), Tier (formatted cra2f_modeltier badge), Type (formatted _cra2f_modeltypename_value), Category (formatted _cra2f_modelcategoryname_value), Department (resolved from cra2f_departments), Owner (resolved from cra2f_applicationusers), and Status (cra2f_isactive badge).
+
+4. Add/Edit Modal & Non-Destructive Guardrail:
+- Clicking "+ Add" or "Edit" opens a Fluent Dialog with:
+  - Name (required Input)
+  - Description (Textarea)
+  - Active Status (Switch)
+  - Cancel and Save buttons (disable Save while saving).
+- Critical Rule: Prevent destructive deactivation! Before deactivating a Model Type or Model Category (via the toggle button OR inside the Edit dialog), check if its usage count in cra2f_models is > 0. If > 0, block the save and display an inline error MessageBar explaining how many models still reference it.
+- Display clear loading Spinners, empty states, and dismissible/inline Error and Success MessageBars. Wrap the component in an ErrorBoundary.
