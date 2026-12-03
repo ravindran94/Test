@@ -1,0 +1,21 @@
+<div className={styles.subNavBar}>
+  <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+    <button
+      type="button"
+      className={mergeClasses(styles.navBtn, mainTab === 'validator' && styles.navBtnActive)}
+      onClick={() => setMainTab('validator')}
+    >
+      <ClipboardCheckmarkRegular /> Validator Comparison
+    </button>
+    <button
+      type="button"
+      className={mergeClasses(styles.navBtn, mainTab === 'findings' && styles.navBtnActive)}
+      onClick={() => setMainTab('findings')}
+    >
+      <WarningRegular /> Findings ({findings.length})
+    </button>
+  </div>
+  {currentReview && (
+    <Badge appearance="tint" color="informative">{currentReview.reviewStatusLabel}</Badge>
+  )}
+</div>

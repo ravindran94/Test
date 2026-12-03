@@ -1,0 +1,25 @@
+<div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', flexWrap: 'nowrap', gap: 12 }}>
+  <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flex: '1 1 auto', minWidth: 0 }}>
+    <Badge
+      appearance="filled"
+      color="brand"
+      style={{ flexShrink: 0, whiteSpace: 'nowrap', marginTop: 2 }}
+    >
+      {q.code}
+    </Badge>
+    <Text weight="semibold" size={300} style={{ lineHeight: '20px' }}>
+      {q.text}
+    </Text>
+  </div>
+  {q.findingAllowed && isEditable && (
+    <Button
+      size="small"
+      appearance="outline"
+      icon={<AddRegular />}
+      style={{ flexShrink: 0, whiteSpace: 'nowrap' }}
+      onClick={() => openCreateFinding(q.id)}
+    >
+      Create Finding
+    </Button>
+  )}
+</div>
