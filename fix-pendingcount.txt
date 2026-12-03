@@ -1,0 +1,16 @@
+const queueTabCounts = useMemo(() => {
+  const base = roleFlags.isAdmin ? reviews : myRelevantReviews;
+  return {
+    all: base.length,
+    pending: base.filter(
+      (r) => r.reviewStatus !== REVIEW_STATUS.COMPLETED && r.reviewStatus !== REVIEW_STATUS.CANCELLED
+    ).length,
+    overdue: base.filter((r) => r.isOverdue).length,
+    returned: base.filter(
+      (r) =>
+        r.reviewStatus === REVIEW_STATUS.RETURNED_TO_OWNER_DEV ||
+        r.reviewStatus === REVIEW_STATUS.RETURNED_TO_VALIDATOR
+    ).length,
+    completed: base.filter((r) => r.reviewStatus === REVIEW_STATUS.COMPLETED).length,
+  };
+}, [reviews, myRelevantReviews, roleFlags.isAdmin]);
