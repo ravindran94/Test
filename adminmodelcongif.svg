@@ -1,0 +1,87 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760">
+  <defs><style>.f { font-family: "Segoe UI", -apple-system, Arial, sans-serif; }</style></defs>
+  <rect width="1280" height="760" fill="#EAF4FB"/>
+
+  <!-- Top Header -->
+  <rect x="0" y="0" width="1280" height="60" fill="#FFFFFF"/>
+  <line x1="0" y1="60" x2="1280" y2="60" stroke="#D5E3EF"/>
+  <text x="24" y="36" class="f" font-size="16" font-weight="700" fill="#003B71">MRM - Model Annual Review Management System</text>
+  <rect x="412" y="16" width="214" height="28" rx="4" fill="#005EB8"/>
+  <text x="519" y="34" class="f" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">Admin — Model Configuration</text>
+
+  <rect x="1102" y="15" width="110" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1157" y="34" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">← Admin Home</text>
+  <circle cx="1240" cy="30" r="15" fill="#005EB8"/>
+  <text x="1240" y="35" class="f" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">RP</text>
+
+  <!-- Navy Nav Bar -->
+  <rect x="0" y="60" width="1280" height="42" fill="#003B71"/>
+  <text x="63" y="85" class="f" font-size="12.5" font-weight="600" fill="#E2E8F0" text-anchor="middle">⌂ Home</text>
+  <text x="155" y="85" class="f" font-size="12.5" font-weight="600" fill="#E2E8F0" text-anchor="middle">All Reviews</text>
+  <text x="266" y="85" class="f" font-size="12.5" font-weight="600" fill="#E2E8F0" text-anchor="middle">Model Inventory</text>
+  <rect x="340" y="66" width="142" height="30" rx="6" fill="#005EB8"/>
+  <text x="411" y="85" class="f" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">⚙ Model Config (5B)</text>
+  <text x="582" y="85" class="f" font-size="12.5" font-weight="600" fill="#E2E8F0" text-anchor="middle">Questionnaire Config (5C)</text>
+  <text x="1216" y="85" class="f" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">↻ Refresh</text>
+
+  <!-- Title & Tabs -->
+  <text x="24" y="136" class="f" font-size="22" font-weight="700" fill="#003B71">Model Configuration</text>
+  <text x="24" y="156" class="f" font-size="13" fill="#64748B">Maintain Model Types, Model Categories, and review active Model assignments</text>
+
+  <text x="880" y="144" class="f" font-size="13" font-weight="700" fill="#003B71">Model Types (3)</text>
+  <line x1="874" y1="154" x2="984" y2="154" stroke="#005EB8" stroke-width="2.5"/>
+  <text x="1012" y="144" class="f" font-size="13" fill="#64748B">Model Categories (4)</text>
+  <text x="1164" y="144" class="f" font-size="13" fill="#64748B">Models (4)</text>
+
+  <!-- Main Card -->
+  <rect x="24" y="176" width="1232" height="526" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="44" y="196" width="240" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="58" y="216" class="f" font-size="12" fill="#64748B">🔍 Search...</text>
+  <rect x="294" y="196" width="150" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="308" y="216" class="f" font-size="12" fill="#1F2937">All Statuses ▾</text>
+  <rect x="1096" y="195" width="142" height="34" rx="6" fill="#005EB8"/>
+  <text x="1167" y="216" class="f" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">+ Add Model Type</text>
+
+  <!-- Guardrail Info Banner -->
+  <rect x="44" y="242" width="1194" height="36" rx="6" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="60" y="264" class="f" font-size="12" fill="#003B71">ℹ Non-destructive protection: Model Types or Categories currently referenced by active/historical models cannot be deactivated.</text>
+
+  <!-- Table Header -->
+  <text x="44" y="306" class="f" font-size="11" font-weight="700" fill="#64748B">NAME</text>
+  <text x="320" y="306" class="f" font-size="11" font-weight="700" fill="#64748B">DESCRIPTION</text>
+  <text x="760" y="306" class="f" font-size="11" font-weight="700" fill="#64748B">USAGE</text>
+  <text x="920" y="306" class="f" font-size="11" font-weight="700" fill="#64748B">STATUS</text>
+  <text x="1050" y="306" class="f" font-size="11" font-weight="700" fill="#64748B">ACTIONS</text>
+  <line x1="44" y1="316" x2="1238" y2="316" stroke="#D5E3EF"/>
+
+  <!-- Row 1 -->
+  <text x="44" y="348" class="f" font-size="13" font-weight="600" fill="#1F2937">Statistical</text>
+  <text x="320" y="348" class="f" font-size="12.5" fill="#1F2937">Quantitative statistical scorecard &amp; regression models</text>
+  <rect x="760" y="334" width="88" height="22" rx="4" fill="#FFFFFF" stroke="#B6D8F6"/><text x="804" y="349" class="f" font-size="11" fill="#005EB8" text-anchor="middle">3 model(s)</text>
+  <rect x="920" y="334" width="56" height="22" rx="4" fill="#E6F4EA"/><text x="948" y="349" class="f" font-size="11" font-weight="600" fill="#107C10" text-anchor="middle">Active</text>
+  <text x="1058" y="348" class="f" font-size="12" font-weight="600" fill="#005EB8">✎ Edit</text>
+  <rect x="1126" y="332" width="90" height="26" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/><text x="1171" y="349" class="f" font-size="11.5" font-weight="600" fill="#64748B" text-anchor="middle">Deactivate</text>
+  <line x1="44" y1="370" x2="1238" y2="370" stroke="#EEF4FA"/>
+
+  <!-- Row 2 -->
+  <text x="44" y="402" class="f" font-size="13" font-weight="600" fill="#1F2937">Machine Learning</text>
+  <text x="320" y="402" class="f" font-size="12.5" fill="#1F2937">Gradient boosting, random forest &amp; neural network models</text>
+  <rect x="760" y="388" width="88" height="22" rx="4" fill="#FFFFFF" stroke="#B6D8F6"/><text x="804" y="403" class="f" font-size="11" fill="#005EB8" text-anchor="middle">1 model(s)</text>
+  <rect x="920" y="388" width="56" height="22" rx="4" fill="#E6F4EA"/><text x="948" y="403" class="f" font-size="11" font-weight="600" fill="#107C10" text-anchor="middle">Active</text>
+  <text x="1058" y="402" class="f" font-size="12" font-weight="600" fill="#005EB8">✎ Edit</text>
+  <rect x="1126" y="386" width="90" height="26" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/><text x="1171" y="403" class="f" font-size="11.5" font-weight="600" fill="#64748B" text-anchor="middle">Deactivate</text>
+  <line x1="44" y1="424" x2="1238" y2="424" stroke="#EEF4FA"/>
+
+  <!-- Row 3 -->
+  <text x="44" y="456" class="f" font-size="13" font-weight="600" fill="#1F2937">Vendor</text>
+  <text x="320" y="456" class="f" font-size="12.5" fill="#1F2937">Externally supplied third-party risk &amp; pricing models</text>
+  <rect x="760" y="442" width="88" height="22" rx="4" fill="#F8FAFC" stroke="#CBD5E1"/><text x="804" y="457" class="f" font-size="11" fill="#64748B" text-anchor="middle">0 model(s)</text>
+  <rect x="920" y="442" width="56" height="22" rx="4" fill="#E6F4EA"/><text x="948" y="457" class="f" font-size="11" font-weight="600" fill="#107C10" text-anchor="middle">Active</text>
+  <text x="1058" y="456" class="f" font-size="12" font-weight="600" fill="#005EB8">✎ Edit</text>
+  <rect x="1126" y="440" width="90" height="26" rx="4" fill="#FFFFFF" stroke="#CBD5E1"/><text x="1171" y="457" class="f" font-size="11.5" font-weight="600" fill="#1F2937" text-anchor="middle">Deactivate</text>
+
+  <!-- Footer -->
+  <rect x="0" y="720" width="1280" height="40" fill="#003B71"/>
+  <text x="24" y="745" class="f" font-size="12" fill="#FFFFFF">© 2026 First Citizens India | Model Risk Management</text>
+  <text x="1256" y="745" class="f" font-size="12" fill="#E2E8F0" text-anchor="end">Secure • Compliant • Trusted</text>
+</svg>

@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760">
+  <defs><style>.f { font-family: "Segoe UI", -apple-system, Arial, sans-serif; }</style></defs>
+  <rect width="1280" height="760" fill="#EAF4FB"/>
+
+  <!-- Top Header -->
+  <rect x="0" y="0" width="1280" height="60" fill="#FFFFFF"/>
+  <line x1="0" y1="60" x2="1280" y2="60" stroke="#D5E3EF"/>
+  <text x="24" y="34" class="f" font-size="15.5" font-weight="700" fill="#003B71">MRM - Model Annual Review Management System</text>
+  <rect x="406" y="15" width="206" height="28" rx="4" fill="#005EB8"/>
+  <text x="509" y="33" class="f" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">Validator Review &amp; Findings</text>
+
+  <rect x="780" y="15" width="260" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="792" y="34" class="f" font-size="12" fill="#1F2937">AR-2026-D02 — AML Anomaly Detector ▾</text>
+  <rect x="1050" y="15" width="112" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1106" y="34" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">← Workspace Hub</text>
+  <rect x="1172" y="15" width="84" height="30" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="1214" y="34" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">↻ Refresh</text>
+
+  <!-- Navy Bar with Pure WHITE Nav Buttons -->
+  <rect x="0" y="60" width="1280" height="44" fill="#003B71"/>
+  <rect x="24" y="67" width="174" height="30" rx="6" fill="#005EB8"/>
+  <text x="111" y="86" class="f" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">☑ Validator Comparison</text>
+  <text x="260" y="86" class="f" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">⚠ Findings (2)</text>
+  <rect x="1136" y="71" width="120" height="22" rx="11" fill="#E6F7F8"/>
+  <text x="1196" y="86" class="f" font-size="11" font-weight="600" fill="#0369A1" text-anchor="middle">Validator Review</text>
+
+  <!-- 5 Stats Tiles -->
+  <rect x="24" y="120" width="236" height="62" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <text x="40" y="142" class="f" font-size="11.5" fill="#64748B">Questions Reviewed</text>
+  <text x="40" y="168" class="f" font-size="20" font-weight="700" fill="#1F2937">5 / 7</text>
+
+  <rect x="273" y="120" width="236" height="62" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <text x="289" y="142" class="f" font-size="11.5" fill="#64748B">Agreements</text>
+  <text x="289" y="168" class="f" font-size="20" font-weight="700" fill="#107C10">3</text>
+
+  <rect x="522" y="120" width="236" height="62" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <text x="538" y="142" class="f" font-size="11.5" fill="#64748B">Disagreements</text>
+  <text x="538" y="168" class="f" font-size="20" font-weight="700" fill="#D97706">2</text>
+
+  <rect x="771" y="120" width="236" height="62" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <text x="787" y="142" class="f" font-size="11.5" fill="#64748B">Open Findings</text>
+  <text x="787" y="168" class="f" font-size="20" font-weight="700" fill="#C50F1F">2</text>
+
+  <rect x="1020" y="120" width="236" height="62" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <text x="1036" y="142" class="f" font-size="11.5" fill="#64748B">Missing Rationale</text>
+  <text x="1036" y="168" class="f" font-size="20" font-weight="700" fill="#107C10">0</text>
+
+  <!-- Category Filter Pills -->
+  <rect x="24" y="196" width="118" height="28" rx="6" fill="#005EB8"/>
+  <text x="83" y="214" class="f" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">All Sections (7)</text>
+  <rect x="150" y="196" width="110" height="28" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="205" y="214" class="f" font-size="12" fill="#1F2937" text-anchor="middle">Model Tiering</text>
+  <rect x="268" y="196" width="116" height="28" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="326" y="214" class="f" font-size="12" fill="#1F2937" text-anchor="middle">Model Changes</text>
+  <rect x="392" y="196" width="144" height="28" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="464" y="214" class="f" font-size="12" fill="#1F2937" text-anchor="middle">Ongoing Monitoring</text>
+
+  <!-- Comparison Card 1 (Non-wrapping Badge + Right-Pinned Create Finding) -->
+  <rect x="24" y="238" width="1232" height="222" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="42" y="254" width="66" height="22" rx="4" fill="#005EB8"/>
+  <text x="75" y="269" class="f" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">CHG-01</text>
+  <text x="120" y="269" class="f" font-size="13" font-weight="600" fill="#1F2937">Is the model construct consistent with the last review?</text>
+  <rect x="1114" y="251" width="124" height="28" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1176" y="269" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">+ Create Finding</text>
+
+  <rect x="42" y="292" width="540" height="148" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="58" y="314" class="f" font-size="10.5" font-weight="700" fill="#64748B">FIRST-LINE OWNER/DEVELOPER RESPONSE (READ-ONLY)</text>
+  <text x="58" y="340" class="f" font-size="14" font-weight="700" fill="#003B71">No</text>
+  <text x="58" y="366" class="f" font-size="12" fill="#64748B">Comments: Alert cutoff threshold tuned from 0.72 to 0.78 in Aug 2026.</text>
+
+  <rect x="600" y="292" width="638" height="148" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <text x="616" y="312" class="f" font-size="11" font-weight="600" fill="#64748B">Validator Agreement</text>
+  <rect x="616" y="318" width="290" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="628" y="337" class="f" font-size="12" fill="#1F2937">Disagree ▾</text>
+  <text x="926" y="312" class="f" font-size="11" font-weight="600" fill="#64748B">Validator Independent Response</text>
+  <rect x="926" y="318" width="296" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="938" y="337" class="f" font-size="12" fill="#1F2937">No ▾</text>
+  <rect x="616" y="358" width="606" height="66" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="628" y="380" class="f" font-size="12" fill="#1F2937">Threshold tuning deployed prior to MRM change governance sign-off; MOR reference required.</text>
+
+  <!-- Comparison Card 2 (Long Text + Non-wrapping MON-04 Badge + Right-Pinned Button) -->
+  <rect x="24" y="474" width="1232" height="216" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="42" y="490" width="72" height="22" rx="4" fill="#005EB8"/>
+  <text x="78" y="505" class="f" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">MON-04</text>
+  <text x="126" y="505" class="f" font-size="13" font-weight="600" fill="#1F2937">Were ongoing monitoring results uploaded to the model inventory system according to methodology?</text>
+  <rect x="1114" y="487" width="124" height="28" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1176" y="505" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">+ Create Finding</text>
+
+  <rect x="42" y="528" width="540" height="142" rx="8" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="58" y="550" class="f" font-size="10.5" font-weight="700" fill="#64748B">FIRST-LINE OWNER/DEVELOPER RESPONSE (READ-ONLY)</text>
+  <text x="58" y="576" class="f" font-size="14" font-weight="700" fill="#003B71">Yes</text>
+  <text x="58" y="602" class="f" font-size="12" fill="#64748B">Comments: All monthly packs uploaded through September.</text>
+
+  <rect x="600" y="528" width="638" height="142" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="616" y="548" width="290" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="628" y="567" class="f" font-size="12" fill="#1F2937">Agree ▾</text>
+  <rect x="926" y="548" width="296" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="938" y="567" class="f" font-size="12" fill="#1F2937">Yes ▾</text>
+  <rect x="616" y="588" width="606" height="66" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="628" y="610" class="f" font-size="12" fill="#1F2937">Verified Q1-Q3 monitoring evidence in inventory.</text>
+
+  <!-- Sticky Footer -->
+  <rect x="0" y="704" width="1280" height="56" fill="#FFFFFF"/>
+  <line x1="0" y1="704" x2="1280" y2="704" stroke="#D5E3EF"/>
+  <text x="24" y="736" class="f" font-size="12.5" fill="#64748B">5/7 reviewed • 2 disagreement(s) • 1 unsaved edit(s)</text>
+  <rect x="752" y="714" width="160" height="34" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="832" y="735" class="f" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="middle">↩ Return to Developer</text>
+  <rect x="922" y="714" width="164" height="34" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1004" y="735" class="f" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="middle">💾 Save Validation Draft</text>
+  <rect x="1096" y="714" width="160" height="34" rx="6" fill="#005EB8"/>
+  <text x="1176" y="735" class="f" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">➤ Approve Validation</text>
+</svg>

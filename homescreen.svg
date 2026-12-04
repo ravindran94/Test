@@ -1,0 +1,201 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760">
+  <defs>
+    <style>.f { font-family: "Segoe UI", -apple-system, Arial, sans-serif; }</style>
+    <linearGradient id="heroGrad" x1="0%" y1="0%" x2="100%" y2="0%">
+      <stop offset="0%" stop-color="#003B71"/>
+      <stop offset="65%" stop-color="#005EB8"/>
+      <stop offset="100%" stop-color="#0B72C7"/>
+    </linearGradient>
+  </defs>
+
+  <rect width="1280" height="760" fill="#EAF4FB"/>
+
+  <!-- Top Header -->
+  <rect x="0" y="0" width="1280" height="58" fill="#FFFFFF"/>
+  <line x1="0" y1="58" x2="1280" y2="58" stroke="#D5E3EF" stroke-width="1"/>
+  <rect x="24" y="13" width="44" height="32" rx="6" fill="#003B71"/>
+  <text x="46" y="34" class="f" font-size="13" font-weight="700" fill="#FFFFFF" text-anchor="middle">MRM</text>
+  <rect x="78" y="15" width="310" height="28" rx="4" fill="#005EB8"/>
+  <text x="233" y="33" class="f" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">MRM - Model Annual Review Management System</text>
+
+  <!-- Header Right Controls -->
+  <rect x="730" y="14" width="230" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="744" y="33" class="f" font-size="12" fill="#64748B">🔍 Search reviews or models...</text>
+  <circle cx="984" cy="29" r="13" fill="#F8FAFC"/>
+  <text x="984" y="33" class="f" font-size="13" text-anchor="middle">🔔</text>
+  <circle cx="995" cy="18" r="8" fill="#C50F1F"/>
+  <text x="995" y="22" class="f" font-size="10" font-weight="700" fill="#FFFFFF" text-anchor="middle">2</text>
+  <circle cx="1030" cy="29" r="16" fill="#005EB8"/>
+  <text x="1030" y="34" class="f" font-size="12" font-weight="700" fill="#FFFFFF" text-anchor="middle">RP</text>
+  <rect x="1054" y="14" width="202" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1066" y="33" class="f" font-size="12" font-weight="600" fill="#1F2937">Ravindran Pasupathi ▾</text>
+
+  <!-- Navy Sub-Nav Bar -->
+  <rect x="0" y="58" width="1280" height="42" fill="#003B71"/>
+  <rect x="24" y="64" width="78" height="30" rx="6" fill="#005EB8"/>
+  <text x="63" y="83" class="f" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">⌂ Home</text>
+  <text x="160" y="83" class="f" font-size="12.5" font-weight="600" fill="#E2E8F0" text-anchor="middle">My Reviews (6)</text>
+  <text x="270" y="83" class="f" font-size="12.5" font-weight="600" fill="#E2E8F0" text-anchor="middle">All Reviews</text>
+  <text x="382" y="83" class="f" font-size="12.5" font-weight="600" fill="#E2E8F0" text-anchor="middle">Model Inventory</text>
+  <text x="502" y="83" class="f" font-size="12.5" font-weight="600" fill="#E2E8F0" text-anchor="middle">Administration</text>
+  <rect x="1058" y="69" width="96" height="20" rx="10" fill="#E6F2FC"/>
+  <text x="1106" y="83" class="f" font-size="11" font-weight="600" fill="#003B71" text-anchor="middle">Administrator</text>
+  <text x="1216" y="83" class="f" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">↻ Refresh</text>
+
+  <!-- Hero Welcome Banner -->
+  <rect x="24" y="114" width="1232" height="84" rx="10" fill="url(#heroGrad)"/>
+  <polygon points="860,198 860,126 910,118 910,198" fill="#FFFFFF" fill-opacity="0.12"/>
+  <polygon points="920,198 920,138 960,146 960,198" fill="#FFFFFF" fill-opacity="0.08"/>
+  <text x="48" y="148" class="f" font-size="20" font-weight="700" fill="#FFFFFF">Welcome, Ravindran Pasupathi</text>
+  <text x="48" y="174" class="f" font-size="13" fill="#E2E8F0">Model Risk Management | Annual Model Review • Active Role: Administrator</text>
+  <text x="1230" y="149" class="f" font-size="15" font-weight="700" fill="#FFFFFF" text-anchor="end">Stronger Models</text>
+  <text x="1230" y="171" class="f" font-size="13" fill="#DBEAFE" text-anchor="end">Safer Decisions</text>
+
+  <!-- 6 KPI Cards Row -->
+  <rect x="24" y="212" width="194" height="68" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="38" y="226" width="38" height="38" rx="8" fill="#E6F2FC"/>
+  <text x="57" y="250" class="f" font-size="16" fill="#005EB8" text-anchor="middle">📄</text>
+  <text x="86" y="238" class="f" font-size="11.5" fill="#64748B">My Assigned Reviews</text>
+  <text x="86" y="264" class="f" font-size="20" font-weight="700" fill="#1F2937">4</text>
+
+  <rect x="231" y="212" width="194" height="68" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="245" y="226" width="38" height="38" rx="8" fill="#FDE7E9"/>
+  <text x="264" y="250" class="f" font-size="16" fill="#C50F1F" text-anchor="middle">⚠</text>
+  <text x="293" y="238" class="f" font-size="11.5" fill="#64748B">Overdue</text>
+  <text x="293" y="264" class="f" font-size="20" font-weight="700" fill="#C50F1F">1</text>
+
+  <rect x="438" y="212" width="194" height="68" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="452" y="226" width="38" height="38" rx="8" fill="#EEF2FF"/>
+  <text x="471" y="250" class="f" font-size="16" fill="#3730A3" text-anchor="middle">◷</text>
+  <text x="500" y="238" class="f" font-size="11.5" fill="#64748B">Awaiting My Action</text>
+  <text x="500" y="264" class="f" font-size="20" font-weight="700" fill="#1F2937">2</text>
+
+  <rect x="645" y="212" width="194" height="68" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="659" y="226" width="38" height="38" rx="8" fill="#FEF3C7"/>
+  <text x="678" y="250" class="f" font-size="16" fill="#D97706" text-anchor="middle">↩</text>
+  <text x="707" y="238" class="f" font-size="11.5" fill="#64748B">Returned</text>
+  <text x="707" y="264" class="f" font-size="20" font-weight="700" fill="#1F2937">1</text>
+
+  <rect x="852" y="212" width="194" height="68" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="866" y="226" width="38" height="38" rx="8" fill="#E6F4EA"/>
+  <text x="885" y="250" class="f" font-size="16" fill="#107C10" text-anchor="middle">✓</text>
+  <text x="914" y="238" class="f" font-size="11.5" fill="#64748B">Completed</text>
+  <text x="914" y="264" class="f" font-size="20" font-weight="700" fill="#1F2937">2</text>
+
+  <rect x="1059" y="212" width="197" height="68" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="1073" y="226" width="38" height="38" rx="8" fill="#E0F2FE"/>
+  <text x="1092" y="250" class="f" font-size="16" fill="#003B71" text-anchor="middle">🛡</text>
+  <text x="1121" y="238" class="f" font-size="11.5" fill="#64748B">Total Active (Admin)</text>
+  <text x="1121" y="264" class="f" font-size="20" font-weight="700" fill="#1F2937">4</text>
+
+  <!-- Left Main Card: My Priority Tasks -->
+  <rect x="24" y="294" width="760" height="278" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <text x="44" y="322" class="f" font-size="15" font-weight="700" fill="#003B71">My Priority Tasks</text>
+  <text x="764" y="322" class="f" font-size="12" font-weight="600" fill="#005EB8" text-anchor="end">View All →</text>
+  <line x1="44" y1="334" x2="764" y2="334" stroke="#D5E3EF"/>
+
+  <text x="44" y="354" class="f" font-size="11" font-weight="700" fill="#64748B">REVIEW NO.</text>
+  <text x="150" y="354" class="f" font-size="11" font-weight="700" fill="#64748B">MODEL NAME</text>
+  <text x="360" y="354" class="f" font-size="11" font-weight="700" fill="#64748B">CURRENT STAGE</text>
+  <text x="515" y="354" class="f" font-size="11" font-weight="700" fill="#64748B">DUE DATE</text>
+  <text x="605" y="354" class="f" font-size="11" font-weight="700" fill="#64748B">STATUS</text>
+  <text x="720" y="354" class="f" font-size="11" font-weight="700" fill="#64748B">PRIORITY</text>
+
+  <!-- Task Row 1 -->
+  <line x1="44" y1="364" x2="764" y2="364" stroke="#EEF4FA"/>
+  <text x="44" y="392" class="f" font-size="12.5" font-weight="600" fill="#005EB8">AR-2026-002</text>
+  <text x="150" y="388" class="f" font-size="12.5" font-weight="600" fill="#1F2937">Corporate Loss Given Default</text>
+  <text x="150" y="404" class="f" font-size="10.5" fill="#64748B">Tier 2 • 2026</text>
+  <text x="360" y="392" class="f" font-size="12" fill="#1F2937">Validator Review</text>
+  <text x="515" y="392" class="f" font-size="12" font-weight="600" fill="#C50F1F">14 Nov 2026</text>
+  <rect x="600" y="378" width="96" height="22" rx="11" fill="#FDE7E9" stroke="#F1AEB5"/>
+  <text x="648" y="393" class="f" font-size="11" font-weight="600" fill="#C50F1F" text-anchor="middle">Overdue</text>
+  <rect x="710" y="379" width="52" height="20" rx="4" fill="#FDE7E9"/>
+  <text x="736" y="393" class="f" font-size="11" font-weight="600" fill="#C50F1F" text-anchor="middle">Urgent</text>
+
+  <!-- Task Row 2 -->
+  <line x1="44" y1="418" x2="764" y2="418" stroke="#EEF4FA"/>
+  <text x="44" y="446" class="f" font-size="12.5" font-weight="600" fill="#005EB8">AR-2026-004</text>
+  <text x="150" y="442" class="f" font-size="12.5" font-weight="600" fill="#1F2937">Corporate Loss Given Default</text>
+  <text x="150" y="458" class="f" font-size="10.5" fill="#64748B">Tier 2 • 2026</text>
+  <text x="360" y="446" class="f" font-size="12" fill="#1F2937">Manager/Director Approval</text>
+  <text x="515" y="446" class="f" font-size="12" fill="#1F2937">13 Jan 2027</text>
+  <rect x="600" y="432" width="100" height="22" rx="11" fill="#E6F7F8" stroke="#A5E1E8"/>
+  <text x="650" y="447" class="f" font-size="11" font-weight="600" fill="#0369A1" text-anchor="middle">Validator Review</text>
+  <rect x="710" y="433" width="52" height="20" rx="4" fill="#E6F2FC"/>
+  <text x="736" y="447" class="f" font-size="11" font-weight="600" fill="#005EB8" text-anchor="middle">Normal</text>
+
+  <!-- Task Row 3 -->
+  <line x1="44" y1="472" x2="764" y2="472" stroke="#EEF4FA"/>
+  <text x="44" y="500" class="f" font-size="12.5" font-weight="600" fill="#005EB8">AR-2026-005</text>
+  <text x="150" y="496" class="f" font-size="12.5" font-weight="600" fill="#1F2937">Retail Probability of Default</text>
+  <text x="150" y="512" class="f" font-size="10.5" fill="#64748B">Tier 1 • 2026</text>
+  <text x="360" y="500" class="f" font-size="12" fill="#1F2937">Owner/Dev Assessment</text>
+  <text x="515" y="500" class="f" font-size="12" fill="#1F2937">20 Dec 2026</text>
+  <rect x="600" y="486" width="100" height="22" rx="11" fill="#FEF3C7" stroke="#FCD34D"/>
+  <text x="650" y="501" class="f" font-size="11" font-weight="600" fill="#B45309" text-anchor="middle">Returned</text>
+  <rect x="710" y="487" width="54" height="20" rx="4" fill="#FEF3C7"/>
+  <text x="737" y="501" class="f" font-size="11" font-weight="600" fill="#B45309" text-anchor="middle">Returned</text>
+
+  <!-- Left Card 2: Quick Actions (NO SharePoint) -->
+  <rect x="24" y="586" width="760" height="120" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <text x="44" y="614" class="f" font-size="14" font-weight="700" fill="#003B71">Quick Actions</text>
+  <rect x="44" y="628" width="170" height="62" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="129" y="655" class="f" font-size="18" fill="#005EB8" text-anchor="middle">📝</text>
+  <text x="129" y="677" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">Create Annual Review</text>
+
+  <rect x="228" y="628" width="170" height="62" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="313" y="655" class="f" font-size="18" fill="#005EB8" text-anchor="middle">🛡</text>
+  <text x="313" y="677" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">View Model Inventory</text>
+
+  <rect x="412" y="628" width="170" height="62" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="497" y="655" class="f" font-size="18" fill="#005EB8" text-anchor="middle">📋</text>
+  <text x="497" y="677" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">My Pending Queue</text>
+
+  <rect x="596" y="628" width="168" height="62" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="680" y="655" class="f" font-size="18" fill="#005EB8" text-anchor="middle">⚙</text>
+  <text x="680" y="677" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">Manage Configuration</text>
+
+  <!-- Right Column Card 1: Reviews by Status Donut -->
+  <rect x="800" y="294" width="456" height="190" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <text x="820" y="322" class="f" font-size="15" font-weight="700" fill="#003B71">Reviews by Status</text>
+  <text x="1236" y="322" class="f" font-size="12" fill="#64748B" text-anchor="end">All Active Scope</text>
+  <line x1="820" y1="334" x2="1236" y2="334" stroke="#D5E3EF"/>
+
+  <circle cx="888" cy="410" r="42" fill="none" stroke="#E2E8F0" stroke-width="14"/>
+  <circle cx="888" cy="410" r="42" fill="none" stroke="#005EB8" stroke-width="14" stroke-dasharray="66 200" transform="rotate(-90 888 410)"/>
+  <circle cx="888" cy="410" r="42" fill="none" stroke="#0E7490" stroke-width="14" stroke-dasharray="66 200" stroke-dashoffset="-66" transform="rotate(-90 888 410)"/>
+  <circle cx="888" cy="410" r="42" fill="none" stroke="#D97706" stroke-width="14" stroke-dasharray="44 222" stroke-dashoffset="-132" transform="rotate(-90 888 410)"/>
+  <circle cx="888" cy="410" r="42" fill="none" stroke="#107C10" stroke-width="14" stroke-dasharray="88 178" stroke-dashoffset="-176" transform="rotate(-90 888 410)"/>
+  <text x="888" y="407" class="f" font-size="19" font-weight="700" fill="#003B71" text-anchor="middle">6</text>
+  <text x="888" y="422" class="f" font-size="11" fill="#64748B" text-anchor="middle">Total</text>
+
+  <circle cx="964" cy="368" r="5" fill="#005EB8"/><text x="978" y="372" class="f" font-size="12" fill="#1F2937">In Assessment / Draft</text><text x="1230" y="372" class="f" font-size="12" font-weight="700" text-anchor="end">1</text>
+  <circle cx="964" cy="396" r="5" fill="#0E7490"/><text x="978" y="400" class="f" font-size="12" fill="#1F2937">Validator / Approval</text><text x="1230" y="400" class="f" font-size="12" font-weight="700" text-anchor="end">2</text>
+  <circle cx="964" cy="424" r="5" fill="#D97706"/><text x="978" y="428" class="f" font-size="12" fill="#1F2937">Returned</text><text x="1230" y="428" class="f" font-size="12" font-weight="700" text-anchor="end">1</text>
+  <circle cx="964" cy="452" r="5" fill="#107C10"/><text x="978" y="456" class="f" font-size="12" fill="#1F2937">Completed</text><text x="1230" y="456" class="f" font-size="12" font-weight="700" text-anchor="end">2</text>
+
+  <!-- Right Column Card 2: Recent Activity -->
+  <rect x="800" y="498" width="456" height="208" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <text x="820" y="526" class="f" font-size="15" font-weight="700" fill="#003B71">◷ Recent Activity</text>
+  <line x1="820" y1="538" x2="1236" y2="538" stroke="#D5E3EF"/>
+
+  <text x="820" y="562" class="f" font-size="12" font-weight="600" fill="#005EB8">AR-2026-002 — Returned</text>
+  <text x="1236" y="562" class="f" font-size="11" fill="#64748B" text-anchor="end">30 Nov 2026</text>
+  <text x="820" y="578" class="f" font-size="11.5" fill="#1F2937">By Meera Iyer • Returned to Validator for reassessment</text>
+  <line x1="820" y1="590" x2="1236" y2="590" stroke="#EEF4FA"/>
+
+  <text x="820" y="612" class="f" font-size="12" font-weight="600" fill="#005EB8">AR-2026-001 — Validator Approved</text>
+  <text x="1236" y="612" class="f" font-size="11" fill="#64748B" text-anchor="end">30 Nov 2026</text>
+  <text x="820" y="628" class="f" font-size="11.5" fill="#1F2937">By Aarav Mehta • Validator approved</text>
+  <line x1="820" y1="640" x2="1236" y2="640" stroke="#EEF4FA"/>
+
+  <text x="820" y="662" class="f" font-size="12" font-weight="600" fill="#005EB8">AR-2026-004 — Submitted</text>
+  <text x="1236" y="662" class="f" font-size="11" fill="#64748B" text-anchor="end">28 Nov 2026</text>
+  <text x="820" y="678" class="f" font-size="11.5" fill="#1F2937">By Ananya Bose • Owner/Developer assessment submitted</text>
+
+  <!-- Footer -->
+  <rect x="0" y="720" width="1280" height="40" fill="#003B71"/>
+  <text x="24" y="745" class="f" font-size="12" fill="#FFFFFF">© 2026 First Citizens India | Model Risk Management</text>
+  <text x="1256" y="745" class="f" font-size="12" fill="#E2E8F0" text-anchor="end">Secure • Compliant • Trusted</text>
+</svg>

@@ -1,0 +1,102 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760">
+  <defs><style>.f { font-family: "Segoe UI", -apple-system, Arial, sans-serif; }</style></defs>
+  <rect width="1280" height="760" fill="#EAF4FB"/>
+
+  <!-- Top Header -->
+  <rect x="0" y="0" width="1280" height="60" fill="#FFFFFF"/>
+  <line x1="0" y1="60" x2="1280" y2="60" stroke="#D5E3EF"/>
+  <text x="24" y="36" class="f" font-size="16" font-weight="700" fill="#003B71">MRM - Model Annual Review Management System</text>
+  <rect x="412" y="16" width="144" height="28" rx="4" fill="#005EB8"/>
+  <text x="484" y="34" class="f" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">Review Workspace</text>
+
+  <text x="722" y="35" class="f" font-size="12" fill="#64748B">Review:</text>
+  <rect x="772" y="15" width="298" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="784" y="34" class="f" font-size="12" fill="#1F2937">AR-2026-D02 — AML Transaction Anomaly Detector ▾</text>
+  <rect x="1080" y="15" width="76" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1118" y="34" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">← Back</text>
+  <rect x="1166" y="15" width="90" height="30" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="1211" y="34" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">↻ Refresh</text>
+
+  <!-- Navy Section Nav -->
+  <rect x="0" y="60" width="1280" height="44" fill="#003B71"/>
+  <rect x="24" y="67" width="132" height="30" rx="6" fill="#005EB8"/>
+  <text x="90" y="86" class="f" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">Review Overview</text>
+  <text x="216" y="86" class="f" font-size="12" font-weight="600" fill="#E2E8F0" text-anchor="middle">Model Details</text>
+  <text x="352" y="86" class="f" font-size="12" font-weight="600" fill="#E2E8F0" text-anchor="middle">Owner/Dev Assessment</text>
+  <text x="498" y="86" class="f" font-size="12" font-weight="600" fill="#E2E8F0" text-anchor="middle">Validator Review</text>
+  <text x="612" y="86" class="f" font-size="12" font-weight="600" fill="#E2E8F0" text-anchor="middle">Findings (2)</text>
+  <text x="724" y="86" class="f" font-size="12" font-weight="600" fill="#E2E8F0" text-anchor="middle">Documents (2)</text>
+  <text x="824" y="86" class="f" font-size="12" font-weight="600" fill="#E2E8F0" text-anchor="middle">Approval</text>
+  <text x="954" y="86" class="f" font-size="12" font-weight="600" fill="#E2E8F0" text-anchor="middle">Review &amp; Model Summary</text>
+  <text x="1114" y="86" class="f" font-size="12" font-weight="600" fill="#E2E8F0" text-anchor="middle">Workflow History</text>
+
+  <!-- Summary Header Card with Single Top Export as PDF -->
+  <rect x="24" y="120" width="1232" height="150" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <text x="44" y="152" class="f" font-size="20" font-weight="700" fill="#003B71">AR-2026-D02</text>
+  <text x="176" y="152" class="f" font-size="16" font-weight="600" fill="#1F2937">— AML Transaction Anomaly Detector</text>
+  <rect x="466" y="134" width="118" height="24" rx="12" fill="#E6F7F8" stroke="#A5E1E8"/>
+  <text x="525" y="150" class="f" font-size="11" font-weight="600" fill="#0369A1" text-anchor="middle">Validator Review</text>
+  <rect x="1104" y="132" width="132" height="32" rx="6" fill="#005EB8"/>
+  <text x="1170" y="152" class="f" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">↓ Export as PDF</text>
+
+  <text x="44" y="180" class="f" font-size="12" fill="#64748B">Year 2026 • Version 1 • Tier 2 • Financial Crime • Assignee: Kabir Rao • Due: 20 Dec 2026</text>
+
+  <!-- 4-Stage Stepper -->
+  <rect x="44" y="200" width="286" height="48" rx="8" fill="#E6F4EA" stroke="#A7DFB2"/>
+  <text x="64" y="229" class="f" font-size="12.5" font-weight="600" fill="#107C10">✓ 1. Owner/Developer Assessment</text>
+  <rect x="346" y="200" width="286" height="48" rx="8" fill="#E6F2FC" stroke="#005EB8" stroke-width="1.5"/>
+  <text x="366" y="229" class="f" font-size="12.5" font-weight="600" fill="#005EB8">◷ 2. Validator Review</text>
+  <rect x="648" y="200" width="286" height="48" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="668" y="229" class="f" font-size="12.5" font-weight="600" fill="#64748B">◷ 3. Manager/Director Approval</text>
+  <rect x="950" y="200" width="286" height="48" rx="8" fill="#F8FAFC" stroke="#CBD5E1"/>
+  <text x="970" y="229" class="f" font-size="12.5" font-weight="600" fill="#64748B">◷ 4. Completed</text>
+
+  <!-- 8 Workspace Section Tiles -->
+  <rect x="24" y="286" width="1232" height="416" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <text x="44" y="318" class="f" font-size="15" font-weight="700" fill="#003B71">Workspace Sections</text>
+
+  <rect x="44" y="338" width="286" height="156" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="187" y="392" class="f" font-size="24" fill="#005EB8" text-anchor="middle">🛡</text>
+  <text x="187" y="426" class="f" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Model Details</text>
+  <text x="187" y="448" class="f" font-size="12" fill="#64748B" text-anchor="middle">MOD-DEMO-02 • Participants</text>
+
+  <rect x="346" y="338" width="286" height="156" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="489" y="392" class="f" font-size="24" fill="#005EB8" text-anchor="middle">📄</text>
+  <text x="489" y="426" class="f" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Owner/Developer Assessment</text>
+  <text x="489" y="448" class="f" font-size="12" fill="#64748B" text-anchor="middle">First-line questionnaire &amp; comments</text>
+
+  <rect x="648" y="338" width="286" height="156" rx="8" fill="#EEF6FC" stroke="#005EB8" stroke-width="1.5"/>
+  <text x="791" y="392" class="f" font-size="24" fill="#005EB8" text-anchor="middle">☑</text>
+  <text x="791" y="426" class="f" font-size="14" font-weight="600" fill="#003B71" text-anchor="middle">Validator Review</text>
+  <text x="791" y="448" class="f" font-size="12" fill="#64748B" text-anchor="middle">Independent comparison &amp; rationale</text>
+
+  <rect x="950" y="338" width="286" height="156" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="1093" y="392" class="f" font-size="24" fill="#D97706" text-anchor="middle">⚠</text>
+  <text x="1093" y="426" class="f" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Findings (2)</text>
+  <text x="1093" y="448" class="f" font-size="12" fill="#64748B" text-anchor="middle">2 Open • 1 High Risk</text>
+
+  <rect x="44" y="512" width="286" height="156" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="187" y="566" class="f" font-size="24" fill="#005EB8" text-anchor="middle">📎</text>
+  <text x="187" y="600" class="f" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Document Attachments (2)</text>
+  <text x="187" y="622" class="f" font-size="12" fill="#64748B" text-anchor="middle">Dataverse file attachments</text>
+
+  <rect x="346" y="512" width="286" height="156" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="489" y="566" class="f" font-size="24" fill="#005EB8" text-anchor="middle">✓</text>
+  <text x="489" y="600" class="f" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Manager/Director Approval</text>
+  <text x="489" y="622" class="f" font-size="12" fill="#64748B" text-anchor="middle">Section conclusions &amp; attestation</text>
+
+  <rect x="648" y="512" width="286" height="156" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="791" y="566" class="f" font-size="24" fill="#107C10" text-anchor="middle">🖨</text>
+  <text x="791" y="600" class="f" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Review &amp; Model Summary</text>
+  <text x="791" y="622" class="f" font-size="12" fill="#64748B" text-anchor="middle">Complete dossier &amp; Export as PDF</text>
+
+  <rect x="950" y="512" width="286" height="156" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="1093" y="566" class="f" font-size="24" fill="#003B71" text-anchor="middle">◷</text>
+  <text x="1093" y="600" class="f" font-size="14" font-weight="600" fill="#1F2937" text-anchor="middle">Workflow History (6)</text>
+  <text x="1093" y="622" class="f" font-size="12" fill="#64748B" text-anchor="middle">Full read-only audit trail</text>
+
+  <!-- Footer -->
+  <rect x="0" y="720" width="1280" height="40" fill="#003B71"/>
+  <text x="24" y="745" class="f" font-size="12" fill="#FFFFFF">© 2026 First Citizens India | Model Risk Management</text>
+  <text x="1256" y="745" class="f" font-size="12" fill="#E2E8F0" text-anchor="end">Secure • Compliant • Trusted</text>
+</svg>

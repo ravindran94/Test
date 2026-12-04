@@ -1,0 +1,121 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760">
+  <defs><style>.f { font-family: "Segoe UI", -apple-system, Arial, sans-serif; }</style></defs>
+  <rect width="1280" height="760" fill="#EAF4FB"/>
+
+  <!-- Top Header -->
+  <rect x="0" y="0" width="1280" height="60" fill="#FFFFFF"/>
+  <line x1="0" y1="60" x2="1280" y2="60" stroke="#D5E3EF"/>
+  <text x="24" y="36" class="f" font-size="16" font-weight="700" fill="#003B71">MRM - Model Annual Review Management System</text>
+  <rect x="412" y="16" width="222" height="28" rx="4" fill="#005EB8"/>
+  <text x="523" y="34" class="f" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">Admin — Questionnaire Config</text>
+
+  <rect x="1146" y="15" width="110" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1201" y="34" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">← Admin Home</text>
+
+  <!-- Navy Nav Bar -->
+  <rect x="0" y="60" width="1280" height="42" fill="#003B71"/>
+  <text x="63" y="85" class="f" font-size="12.5" font-weight="600" fill="#E2E8F0" text-anchor="middle">⌂ Home</text>
+  <text x="155" y="85" class="f" font-size="12.5" font-weight="600" fill="#E2E8F0" text-anchor="middle">All Reviews</text>
+  <text x="266" y="85" class="f" font-size="12.5" font-weight="600" fill="#E2E8F0" text-anchor="middle">Model Inventory</text>
+  <text x="396" y="85" class="f" font-size="12.5" font-weight="600" fill="#E2E8F0" text-anchor="middle">⚙ Model Config (5B)</text>
+  <rect x="478" y="66" width="184" height="30" rx="6" fill="#005EB8"/>
+  <text x="570" y="85" class="f" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">📄 Questionnaire Config (5C)</text>
+  <text x="1216" y="85" class="f" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">↻ Refresh</text>
+
+  <!-- Title & 4 Tabs -->
+  <text x="24" y="136" class="f" font-size="22" font-weight="700" fill="#003B71">Questionnaire &amp; Tier Configuration</text>
+  <text x="24" y="156" class="f" font-size="12.5" fill="#64748B">Historical review snapshots remain immutable; questions used in active/past reviews lock structural keys</text>
+
+  <text x="692" y="144" class="f" font-size="12.5" fill="#64748B">Categories (6)</text>
+  <text x="802" y="144" class="f" font-size="12.5" fill="#64748B">Questions (23)</text>
+  <text x="918" y="144" class="f" font-size="12.5" fill="#64748B">Response Choices (93)</text>
+  <text x="1084" y="144" class="f" font-size="12.5" font-weight="700" fill="#003B71">Tier Applicability Matrix</text>
+  <line x1="1078" y1="154" x2="1246" y2="154" stroke="#005EB8" stroke-width="2.5"/>
+
+  <!-- Main Card: Tier Applicability Matrix -->
+  <rect x="24" y="176" width="1232" height="526" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="44" y="196" width="220" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="58" y="216" class="f" font-size="12" fill="#64748B">🔍 Search questions...</text>
+  <rect x="274" y="196" width="140" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="288" y="216" class="f" font-size="12" fill="#1F2937">All Statuses ▾</text>
+  <rect x="424" y="196" width="190" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="438" y="216" class="f" font-size="12" fill="#1F2937">All Categories ▾</text>
+
+  <!-- Matrix Header -->
+  <text x="44" y="262" class="f" font-size="11" font-weight="700" fill="#64748B">CODE</text>
+  <text x="166" y="262" class="f" font-size="11" font-weight="700" fill="#64748B">QUESTION</text>
+  <text x="680" y="262" class="f" font-size="11" font-weight="700" fill="#64748B">CATEGORY</text>
+  <text x="890" y="262" class="f" font-size="11" font-weight="700" fill="#64748B" text-anchor="middle">TIER 1</text>
+  <text x="980" y="262" class="f" font-size="11" font-weight="700" fill="#64748B" text-anchor="middle">TIER 2</text>
+  <text x="1070" y="262" class="f" font-size="11" font-weight="700" fill="#64748B" text-anchor="middle">TIER 3</text>
+  <text x="1160" y="262" class="f" font-size="11" font-weight="700" fill="#64748B" text-anchor="middle">TIER 4</text>
+  <line x1="44" y1="272" x2="1238" y2="272" stroke="#D5E3EF"/>
+
+  <!-- Matrix Row 1 -->
+  <rect x="44" y="286" width="66" height="22" rx="4" fill="#005EB8"/><text x="77" y="301" class="f" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">TIER-01</text>
+  <text x="166" y="301" class="f" font-size="12" fill="#1F2937">Is the business use consistent with the most recent review?</text>
+  <text x="680" y="301" class="f" font-size="12" fill="#64748B">Model Tiering</text>
+  <rect x="881" y="288" width="18" height="18" rx="3" fill="#005EB8"/><text x="890" y="301" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="971" y="288" width="18" height="18" rx="3" fill="#005EB8"/><text x="980" y="301" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="1061" y="288" width="18" height="18" rx="3" fill="#005EB8"/><text x="1070" y="301" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="1151" y="288" width="18" height="18" rx="3" fill="#005EB8"/><text x="1160" y="301" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <line x1="44" y1="322" x2="1238" y2="322" stroke="#EEF4FA"/>
+
+  <!-- Matrix Row 2 -->
+  <rect x="44" y="336" width="66" height="22" rx="4" fill="#005EB8"/><text x="77" y="351" class="f" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">CHG-01</text>
+  <text x="166" y="351" class="f" font-size="12" fill="#1F2937">Is the model construct consistent with the last review?</text>
+  <text x="680" y="351" class="f" font-size="12" fill="#64748B">Model Changes</text>
+  <rect x="881" y="338" width="18" height="18" rx="3" fill="#005EB8"/><text x="890" y="351" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="971" y="338" width="18" height="18" rx="3" fill="#005EB8"/><text x="980" y="351" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="1061" y="338" width="18" height="18" rx="3" fill="#005EB8"/><text x="1070" y="351" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="1151" y="338" width="18" height="18" rx="3" fill="#FFFFFF" stroke="#94A3B8"/>
+  <line x1="44" y1="372" x2="1238" y2="372" stroke="#EEF4FA"/>
+
+  <!-- Matrix Row 3 -->
+  <rect x="44" y="386" width="72" height="22" rx="4" fill="#005EB8"/><text x="80" y="401" class="f" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">MON-02</text>
+  <text x="166" y="401" class="f" font-size="12" fill="#1F2937">Select completed monitoring frequencies. (Multi-Select)</text>
+  <text x="680" y="401" class="f" font-size="12" fill="#64748B">Ongoing Monitoring</text>
+  <rect x="881" y="388" width="18" height="18" rx="3" fill="#005EB8"/><text x="890" y="401" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="971" y="388" width="18" height="18" rx="3" fill="#005EB8"/><text x="980" y="401" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="1061" y="388" width="18" height="18" rx="3" fill="#FFFFFF" stroke="#94A3B8"/>
+  <rect x="1151" y="388" width="18" height="18" rx="3" fill="#FFFFFF" stroke="#94A3B8"/>
+  <line x1="44" y1="422" x2="1238" y2="422" stroke="#EEF4FA"/>
+
+  <!-- Matrix Row 4 -->
+  <rect x="44" y="436" width="96" height="22" rx="4" fill="#005EB8"/><text x="92" y="451" class="f" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">DEMO-TXT-01</text>
+  <text x="166" y="451" class="f" font-size="12" fill="#1F2937">Summarize any changes in macroeconomic drivers or data sources. (Free Text)</text>
+  <text x="680" y="451" class="f" font-size="12" fill="#64748B">Assumptions &amp; Limitations</text>
+  <rect x="881" y="438" width="18" height="18" rx="3" fill="#005EB8"/><text x="890" y="451" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="971" y="438" width="18" height="18" rx="3" fill="#005EB8"/><text x="980" y="451" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="1061" y="438" width="18" height="18" rx="3" fill="#FFFFFF" stroke="#94A3B8"/>
+  <rect x="1151" y="438" width="18" height="18" rx="3" fill="#FFFFFF" stroke="#94A3B8"/>
+  <line x1="44" y1="472" x2="1238" y2="472" stroke="#EEF4FA"/>
+
+  <!-- Matrix Row 5 -->
+  <rect x="44" y="486" width="98" height="22" rx="4" fill="#005EB8"/><text x="93" y="501" class="f" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">DEMO-NUM-01</text>
+  <text x="166" y="501" class="f" font-size="12" fill="#1F2937">Enter latest observed primary performance metric (Gini / Recall %). (Numeric)</text>
+  <text x="680" y="501" class="f" font-size="12" fill="#64748B">Ongoing Monitoring</text>
+  <rect x="881" y="488" width="18" height="18" rx="3" fill="#005EB8"/><text x="890" y="501" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="971" y="488" width="18" height="18" rx="3" fill="#005EB8"/><text x="980" y="501" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="1061" y="488" width="18" height="18" rx="3" fill="#FFFFFF" stroke="#94A3B8"/>
+  <rect x="1151" y="488" width="18" height="18" rx="3" fill="#FFFFFF" stroke="#94A3B8"/>
+  <line x1="44" y1="522" x2="1238" y2="522" stroke="#EEF4FA"/>
+
+  <!-- Matrix Row 6 -->
+  <rect x="44" y="536" width="90" height="22" rx="4" fill="#005EB8"/><text x="89" y="551" class="f" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">DEMO-DT-01</text>
+  <text x="166" y="551" class="f" font-size="12" fill="#1F2937">Enter the date of the most recent completed monitoring report. (Date)</text>
+  <text x="680" y="551" class="f" font-size="12" fill="#64748B">Ongoing Monitoring</text>
+  <rect x="881" y="538" width="18" height="18" rx="3" fill="#005EB8"/><text x="890" y="551" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="971" y="538" width="18" height="18" rx="3" fill="#005EB8"/><text x="980" y="551" class="f" font-size="12" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <rect x="1061" y="538" width="18" height="18" rx="3" fill="#FFFFFF" stroke="#94A3B8"/>
+  <rect x="1151" y="538" width="18" height="18" rx="3" fill="#FFFFFF" stroke="#94A3B8"/>
+
+  <!-- Snapshot Lock Note -->
+  <rect x="44" y="610" width="1194" height="44" rx="6" fill="#FEF3C7" stroke="#FCD34D"/>
+  <text x="60" y="636" class="f" font-size="12" fill="#92400E">🔒 Snapshot Protection Rule: Questions already referenced in cra2f_reviewquestions lock Question Code and Response Type in Edit mode.</text>
+
+  <!-- Footer -->
+  <rect x="0" y="720" width="1280" height="40" fill="#003B71"/>
+  <text x="24" y="745" class="f" font-size="12" fill="#FFFFFF">© 2026 First Citizens India | Model Risk Management</text>
+  <text x="1256" y="745" class="f" font-size="12" fill="#E2E8F0" text-anchor="end">Secure • Compliant • Trusted</text>
+</svg>

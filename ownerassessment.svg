@@ -1,0 +1,114 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1280 760" width="1280" height="760">
+  <defs><style>.f { font-family: "Segoe UI", -apple-system, Arial, sans-serif; }</style></defs>
+  <rect width="1280" height="760" fill="#EAF4FB"/>
+
+  <!-- Top Header -->
+  <rect x="0" y="0" width="1280" height="60" fill="#FFFFFF"/>
+  <line x1="0" y1="60" x2="1280" y2="60" stroke="#D5E3EF"/>
+  <text x="24" y="34" class="f" font-size="15.5" font-weight="700" fill="#003B71">MRM - Model Annual Review Management System</text>
+  <rect x="406" y="15" width="212" height="28" rx="4" fill="#005EB8"/>
+  <text x="512" y="33" class="f" font-size="12" font-weight="600" fill="#FFFFFF" text-anchor="middle">Owner/Developer Assessment</text>
+
+  <rect x="780" y="15" width="260" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="792" y="34" class="f" font-size="12" fill="#1F2937">AR-2026-D01 — CRE PD Scorecard ▾</text>
+  <rect x="1050" y="15" width="112" height="30" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1106" y="34" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">← Workspace Hub</text>
+  <rect x="1172" y="15" width="84" height="30" rx="6" fill="#F8FAFC" stroke="#E2E8F0"/>
+  <text x="1214" y="34" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">↻ Refresh</text>
+
+  <!-- Navy Progress Bar -->
+  <rect x="0" y="60" width="1280" height="42" fill="#003B71"/>
+  <text x="24" y="86" class="f" font-size="13" font-weight="600" fill="#FFFFFF">📄 5 of 7 required questions completed</text>
+  <rect x="274" y="71" width="82" height="20" rx="10" fill="#FEF3C7"/>
+  <text x="315" y="85" class="f" font-size="11" font-weight="700" fill="#B45309" text-anchor="middle">2 Unsaved</text>
+
+  <rect x="936" y="70" width="190" height="22" rx="11" fill="#E6F2FC"/>
+  <text x="1031" y="85" class="f" font-size="11" font-weight="600" fill="#005EB8" text-anchor="middle">Owner/Developer Assessment</text>
+  <rect x="1136" y="68" width="120" height="26" rx="6" fill="#FFFFFF"/>
+  <text x="1196" y="85" class="f" font-size="12" font-weight="600" fill="#1F2937" text-anchor="middle">📎 Evidence / Docs</text>
+
+  <!-- Left Category Sidebar -->
+  <rect x="24" y="118" width="260" height="572" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <text x="42" y="146" class="f" font-size="14" font-weight="700" fill="#003B71">Categories</text>
+  <rect x="42" y="158" width="224" height="6" rx="3" fill="#E2E8F0"/>
+  <rect x="42" y="158" width="160" height="6" rx="3" fill="#005EB8"/>
+
+  <rect x="42" y="178" width="224" height="48" rx="8" fill="#E6F2FC" stroke="#005EB8"/>
+  <text x="54" y="198" class="f" font-size="12.5" font-weight="600" fill="#003B71">All Sections (7)</text>
+  <text x="54" y="215" class="f" font-size="11" fill="#64748B">5/7 mandatory done</text>
+
+  <rect x="42" y="236" width="224" height="48" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="54" y="256" class="f" font-size="12.5" font-weight="600" fill="#1F2937">Model Tiering</text>
+  <text x="54" y="273" class="f" font-size="11" fill="#64748B">1/1 answered</text>
+
+  <rect x="42" y="294" width="224" height="48" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="54" y="314" class="f" font-size="12.5" font-weight="600" fill="#1F2937">Model Changes</text>
+  <text x="54" y="331" class="f" font-size="11" fill="#64748B">1/1 answered</text>
+
+  <rect x="42" y="352" width="224" height="48" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="54" y="372" class="f" font-size="12.5" font-weight="600" fill="#1F2937">Ongoing Monitoring</text>
+  <text x="54" y="389" class="f" font-size="11" fill="#64748B">2/4 answered</text>
+
+  <rect x="42" y="410" width="224" height="48" rx="8" fill="#F8FBFE" stroke="#D5E3EF"/>
+  <text x="54" y="430" class="f" font-size="12.5" font-weight="600" fill="#1F2937">Assumptions &amp; Limitations</text>
+  <text x="54" y="447" class="f" font-size="11" fill="#64748B">1/1 answered</text>
+
+  <!-- Question Card 1 (Yes/No) -->
+  <rect x="300" y="118" width="956" height="176" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="318" y="134" width="66" height="22" rx="4" fill="#005EB8"/>
+  <text x="351" y="149" class="f" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">TIER-01</text>
+  <rect x="392" y="135" width="64" height="20" rx="4" fill="#FDE7E9"/>
+  <text x="424" y="149" class="f" font-size="10.5" font-weight="600" fill="#C50F1F" text-anchor="middle">Required</text>
+  <text x="466" y="149" class="f" font-size="13" fill="#107C10">✓</text>
+  <text x="1238" y="149" class="f" font-size="12" font-weight="600" fill="#005EB8" text-anchor="end">📎 Attach Evidence</text>
+
+  <text x="318" y="180" class="f" font-size="13" font-weight="600" fill="#1F2937">Is the business use consistent with the most recent review?</text>
+  <text x="318" y="200" class="f" font-size="12" fill="#64748B">Compare current business use with the prior approved review.</text>
+
+  <rect x="690" y="168" width="548" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="702" y="188" class="f" font-size="12.5" fill="#1F2937">Yes ▾</text>
+  <rect x="690" y="210" width="548" height="64" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="702" y="232" class="f" font-size="12" fill="#1F2937">Approved commercial real estate underwriting scope unchanged.</text>
+
+  <!-- Question Card 2 (Multi-Select Checkboxes) -->
+  <rect x="300" y="308" width="956" height="176" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="318" y="324" width="72" height="22" rx="4" fill="#005EB8"/>
+  <text x="354" y="339" class="f" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">MON-02</text>
+  <rect x="398" y="325" width="64" height="20" rx="4" fill="#FDE7E9"/>
+  <text x="430" y="339" class="f" font-size="10.5" font-weight="600" fill="#C50F1F" text-anchor="middle">Required</text>
+  <text x="472" y="339" class="f" font-size="13" fill="#107C10">✓</text>
+
+  <text x="318" y="370" class="f" font-size="13" font-weight="600" fill="#1F2937">Select completed monitoring frequencies.</text>
+  <text x="318" y="390" class="f" font-size="12" fill="#64748B">Select all monitoring frequencies completed in 2026.</text>
+
+  <rect x="690" y="358" width="16" height="16" rx="3" fill="#005EB8"/><text x="698" y="370" class="f" font-size="11" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <text x="714" y="371" class="f" font-size="12.5" fill="#1F2937">Monthly</text>
+  <rect x="790" y="358" width="16" height="16" rx="3" fill="#005EB8"/><text x="798" y="370" class="f" font-size="11" fill="#FFFFFF" text-anchor="middle">✓</text>
+  <text x="814" y="371" class="f" font-size="12.5" fill="#1F2937">Quarterly</text>
+  <rect x="900" y="358" width="16" height="16" rx="3" fill="#FFFFFF" stroke="#64748B"/>
+  <text x="924" y="371" class="f" font-size="12.5" fill="#1F2937">Annual</text>
+
+  <rect x="690" y="394" width="548" height="68" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="702" y="416" class="f" font-size="12" fill="#1F2937">All 2026 monthly and quarterly monitoring packs published.</text>
+
+  <!-- Question Card 3 (Numeric) -->
+  <rect x="300" y="498" width="956" height="192" rx="8" fill="#FFFFFF" stroke="#D5E3EF"/>
+  <rect x="318" y="514" width="98" height="22" rx="4" fill="#005EB8"/>
+  <text x="367" y="529" class="f" font-size="11" font-weight="700" fill="#FFFFFF" text-anchor="middle">DEMO-NUM-01</text>
+  <rect x="424" y="515" width="64" height="20" rx="4" fill="#FDE7E9"/>
+  <text x="456" y="529" class="f" font-size="10.5" font-weight="600" fill="#C50F1F" text-anchor="middle">Required</text>
+  <text x="318" y="560" class="f" font-size="13" font-weight="600" fill="#1F2937">Enter latest observed Gini / Recall (%) metric.</text>
+  <rect x="690" y="544" width="548" height="32" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="702" y="564" class="f" font-size="12.5" fill="#1F2937">68.4</text>
+  <rect x="690" y="586" width="548" height="64" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="702" y="608" class="f" font-size="12" fill="#1F2937">Gini (%) exceeds 55% benchmark threshold.</text>
+
+  <!-- Sticky Action Footer -->
+  <rect x="0" y="704" width="1280" height="56" fill="#FFFFFF"/>
+  <line x1="0" y1="704" x2="1280" y2="704" stroke="#D5E3EF"/>
+  <text x="24" y="736" class="f" font-size="12.5" fill="#64748B">5 of 7 required questions completed • 2 unsaved edit(s)</text>
+  <rect x="978" y="714" width="114" height="34" rx="6" fill="#FFFFFF" stroke="#CBD5E1"/>
+  <text x="1035" y="735" class="f" font-size="12.5" font-weight="600" fill="#1F2937" text-anchor="middle">💾 Save Draft</text>
+  <rect x="1102" y="714" width="154" height="34" rx="6" fill="#005EB8"/>
+  <text x="1179" y="735" class="f" font-size="12.5" font-weight="600" fill="#FFFFFF" text-anchor="middle">➤ Submit to Validator</text>
+</svg>
