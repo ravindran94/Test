@@ -1,0 +1,542 @@
+<?xml version="1.0"?>
+<?mso-application progid="Excel.Sheet"?>
+<Workbook xmlns="urn:schemas-microsoft-com:office:spreadsheet"
+ xmlns:o="urn:schemas-microsoft-com:office:office"
+ xmlns:x="urn:schemas-microsoft-com:office:excel"
+ xmlns:ss="urn:schemas-microsoft-com:office:spreadsheet">
+ <Styles>
+  <Style ss:ID="Default" ss:Name="Normal">
+   <Alignment ss:Vertical="Top" ss:WrapText="1"/>
+   <Font ss:FontName="Calibri" ss:Size="11" ss:Color="#1F2937"/>
+  </Style>
+  <Style ss:ID="sHeader">
+   <Font ss:FontName="Calibri" ss:Size="11" ss:Bold="1" ss:Color="#FFFFFF"/>
+   <Interior ss:Color="#003B71" ss:Pattern="Solid"/>
+   <Alignment ss:Vertical="Center" ss:WrapText="1"/>
+  </Style>
+  <Style ss:ID="sCase1">
+   <Interior ss:Color="#EAF4FB" ss:Pattern="Solid"/>
+   <Alignment ss:Vertical="Top" ss:WrapText="1"/>
+  </Style>
+  <Style ss:ID="sCase2">
+   <Interior ss:Color="#FEF3C7" ss:Pattern="Solid"/>
+   <Alignment ss:Vertical="Top" ss:WrapText="1"/>
+  </Style>
+ </Styles>
+
+ <!-- SHEET 1: USERS & ROLES (Page 5A) -->
+ <Worksheet ss:Name="1_Users_And_Roles">
+  <Table>
+   <Column ss:Width="130"/><Column ss:Width="170"/><Column ss:Width="230"/><Column ss:Width="130"/><Column ss:Width="160"/><Column ss:Width="200"/><Column ss:Width="240"/>
+   <Row ss:StyleID="sHeader">
+    <Cell><Data ss:Type="String">Tester Slot</Data></Cell>
+    <Cell><Data ss:Type="String">Display Name</Data></Cell>
+    <Cell><Data ss:Type="String">Email</Data></Cell>
+    <Cell><Data ss:Type="String">LAN ID</Data></Cell>
+    <Cell><Data ss:Type="String">Department</Data></Cell>
+    <Cell><Data ss:Type="String">Assigned App Roles (Page 5A)</Data></Cell>
+    <Cell><Data ss:Type="String">Dataverse Security Roles</Data></Cell>
+   </Row>
+   <Row>
+    <Cell><Data ss:Type="String">You (Admin + Mgr)</Data></Cell>
+    <Cell><Data ss:Type="String">Ravindran Pasupathi</Data></Cell>
+    <Cell><Data ss:Type="String">ravindran.pasupathi@firstcitizens.com</Data></Cell>
+    <Cell><Data ss:Type="String">aet52</Data></Cell>
+    <Cell><Data ss:Type="String">Model Risk Management</Data></Cell>
+    <Cell><Data ss:Type="String">Administrator; Validation Manager</Data></Cell>
+    <Cell><Data ss:Type="String">Basic User + System Admin (or MRM App Admin)</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">New User 1 (1st Line)</Data></Cell>
+    <Cell><Data ss:Type="String">&lt;Helper 1 M365 Display Name&gt;</Data></Cell>
+    <Cell><Data ss:Type="String">&lt;helper1@firstcitizens.com&gt;</Data></Cell>
+    <Cell><Data ss:Type="String">usr001</Data></Cell>
+    <Cell><Data ss:Type="String">Credit Risk</Data></Cell>
+    <Cell><Data ss:Type="String">Model Owner; Model Developer</Data></Cell>
+    <Cell><Data ss:Type="String">Basic User + MRM App User</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">New User 2 (Validator)</Data></Cell>
+    <Cell><Data ss:Type="String">&lt;Helper 2 M365 Display Name&gt;</Data></Cell>
+    <Cell><Data ss:Type="String">&lt;helper2@firstcitizens.com&gt;</Data></Cell>
+    <Cell><Data ss:Type="String">usr002</Data></Cell>
+    <Cell><Data ss:Type="String">Model Risk Management</Data></Cell>
+    <Cell><Data ss:Type="String">MRM Validator</Data></Cell>
+    <Cell><Data ss:Type="String">Basic User + MRM App User</Data></Cell>
+   </Row>
+  </Table>
+ </Worksheet>
+
+ <!-- SHEET 2: OPTIONAL ADMIN LOOKUPS (Page 5A & 5B) -->
+ <Worksheet ss:Name="2_Departments_And_Config">
+  <Table>
+   <Column ss:Width="150"/><Column ss:Width="190"/><Column ss:Width="120"/><Column ss:Width="260"/>
+   <Row ss:StyleID="sHeader">
+    <Cell><Data ss:Type="String">Page / Table</Data></Cell>
+    <Cell><Data ss:Type="String">Name</Data></Cell>
+    <Cell><Data ss:Type="String">Code / Status</Data></Cell>
+    <Cell><Data ss:Type="String">Description / Purpose</Data></Cell>
+   </Row>
+   <Row>
+    <Cell><Data ss:Type="String">Page 5A - Departments</Data></Cell>
+    <Cell><Data ss:Type="String">Financial Crime Compliance</Data></Cell>
+    <Cell><Data ss:Type="String">FCC / Active</Data></Cell>
+    <Cell><Data ss:Type="String">New department for Demo Case 2 AML model</Data></Cell>
+   </Row>
+   <Row>
+    <Cell><Data ss:Type="String">Page 5B - Model Categories</Data></Cell>
+    <Cell><Data ss:Type="String">Financial Crime &amp; AML</Data></Cell>
+    <Cell><Data ss:Type="String">Active</Data></Cell>
+    <Cell><Data ss:Type="String">Transaction monitoring and sanctions screening models</Data></Cell>
+   </Row>
+   <Row>
+    <Cell><Data ss:Type="String">Page 5B - Model Types</Data></Cell>
+    <Cell><Data ss:Type="String">Use existing: Statistical &amp; Machine Learning</Data></Cell>
+    <Cell><Data ss:Type="String">Active</Data></Cell>
+    <Cell><Data ss:Type="String">Already configured in Dataverse</Data></Cell>
+   </Row>
+  </Table>
+ </Worksheet>
+
+ <!-- SHEET 3: MODELS (Page 3) -->
+ <Worksheet ss:Name="3_Models">
+  <Table>
+   <Column ss:Width="90"/><Column ss:Width="110"/><Column ss:Width="210"/><Column ss:Width="75"/><Column ss:Width="115"/><Column ss:Width="135"/><Column ss:Width="140"/><Column ss:Width="140"/><Column ss:Width="140"/><Column ss:Width="140"/><Column ss:Width="140"/><Column ss:Width="140"/><Column ss:Width="240"/>
+   <Row ss:StyleID="sHeader">
+    <Cell><Data ss:Type="String">Demo Case</Data></Cell>
+    <Cell><Data ss:Type="String">Model Inventory ID</Data></Cell>
+    <Cell><Data ss:Type="String">Model Name</Data></Cell>
+    <Cell><Data ss:Type="String">Tier</Data></Cell>
+    <Cell><Data ss:Type="String">Model Type</Data></Cell>
+    <Cell><Data ss:Type="String">Category</Data></Cell>
+    <Cell><Data ss:Type="String">Department</Data></Cell>
+    <Cell><Data ss:Type="String">Workstream / Rating</Data></Cell>
+    <Cell><Data ss:Type="String">Model Owner</Data></Cell>
+    <Cell><Data ss:Type="String">Model Developer</Data></Cell>
+    <Cell><Data ss:Type="String">Analyst / Validator</Data></Cell>
+    <Cell><Data ss:Type="String">Val Manager / Director</Data></Cell>
+    <Cell><Data ss:Type="String">Model Description</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">Case 1</Data></Cell>
+    <Cell><Data ss:Type="String">MOD-DEMO-01</Data></Cell>
+    <Cell><Data ss:Type="String">Commercial Real Estate PD Scorecard</Data></Cell>
+    <Cell><Data ss:Type="String">Tier 1</Data></Cell>
+    <Cell><Data ss:Type="String">Statistical</Data></Cell>
+    <Cell><Data ss:Type="String">Credit Risk</Data></Cell>
+    <Cell><Data ss:Type="String">Credit Risk</Data></Cell>
+    <Cell><Data ss:Type="String">Commercial Credit / Satisfactory</Data></Cell>
+    <Cell><Data ss:Type="String">New User 1</Data></Cell>
+    <Cell><Data ss:Type="String">New User 1</Data></Cell>
+    <Cell><Data ss:Type="String">New User 2</Data></Cell>
+    <Cell><Data ss:Type="String">Ravindran Pasupathi</Data></Cell>
+    <Cell><Data ss:Type="String">Estimates 12-month probability of default for commercial real estate loan portfolios.</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">MOD-DEMO-02</Data></Cell>
+    <Cell><Data ss:Type="String">AML Transaction Anomaly Detector</Data></Cell>
+    <Cell><Data ss:Type="String">Tier 2</Data></Cell>
+    <Cell><Data ss:Type="String">Machine Learning</Data></Cell>
+    <Cell><Data ss:Type="String">Financial Crime &amp; AML</Data></Cell>
+    <Cell><Data ss:Type="String">Financial Crime Compliance</Data></Cell>
+    <Cell><Data ss:Type="String">AML Monitoring / Needs Improvement</Data></Cell>
+    <Cell><Data ss:Type="String">New User 1</Data></Cell>
+    <Cell><Data ss:Type="String">New User 1</Data></Cell>
+    <Cell><Data ss:Type="String">New User 2</Data></Cell>
+    <Cell><Data ss:Type="String">Ravindran Pasupathi</Data></Cell>
+    <Cell><Data ss:Type="String">Gradient-boosted anomaly scoring model for flagging suspicious wire and ACH activity.</Data></Cell>
+   </Row>
+  </Table>
+ </Worksheet>
+
+ <!-- SHEET 4: VARIED QUESTION TYPES SETUP (Page 5C) -->
+ <Worksheet ss:Name="4_New_Questions_Setup">
+  <Table>
+   <Column ss:Width="100"/><Column ss:Width="150"/><Column ss:Width="260"/><Column ss:Width="120"/><Column ss:Width="100"/><Column ss:Width="150"/><Column ss:Width="140"/>
+   <Row ss:StyleID="sHeader">
+    <Cell><Data ss:Type="String">Question Code</Data></Cell>
+    <Cell><Data ss:Type="String">Category</Data></Cell>
+    <Cell><Data ss:Type="String">Question Text</Data></Cell>
+    <Cell><Data ss:Type="String">Response Type</Data></Cell>
+    <Cell><Data ss:Type="String">Mandatory / Flags</Data></Cell>
+    <Cell><Data ss:Type="String">Response Choices (if applicable)</Data></Cell>
+    <Cell><Data ss:Type="String">Tier Applicability (5C Matrix)</Data></Cell>
+   </Row>
+   <Row>
+    <Cell><Data ss:Type="String">TIER-01 (Existing)</Data></Cell>
+    <Cell><Data ss:Type="String">Model Tiering</Data></Cell>
+    <Cell><Data ss:Type="String">Is the business use consistent with the most recent review?</Data></Cell>
+    <Cell><Data ss:Type="String">Yes/No</Data></Cell>
+    <Cell><Data ss:Type="String">Mandatory; Comment on No</Data></Cell>
+    <Cell><Data ss:Type="String">N/A (Boolean Yes/No)</Data></Cell>
+    <Cell><Data ss:Type="String">Tier 1, Tier 2</Data></Cell>
+   </Row>
+   <Row>
+    <Cell><Data ss:Type="String">CHG-01 (Existing)</Data></Cell>
+    <Cell><Data ss:Type="String">Model Changes</Data></Cell>
+    <Cell><Data ss:Type="String">Is the model construct consistent with the last review?</Data></Cell>
+    <Cell><Data ss:Type="String">Yes/No</Data></Cell>
+    <Cell><Data ss:Type="String">Mandatory; Comment &amp; Finding on No</Data></Cell>
+    <Cell><Data ss:Type="String">N/A (Boolean Yes/No)</Data></Cell>
+    <Cell><Data ss:Type="String">Tier 1, Tier 2</Data></Cell>
+   </Row>
+   <Row>
+    <Cell><Data ss:Type="String">MON-05 (Existing)</Data></Cell>
+    <Cell><Data ss:Type="String">Ongoing Monitoring</Data></Cell>
+    <Cell><Data ss:Type="String">Is the current ongoing monitoring plan adequate to capture risks?</Data></Cell>
+    <Cell><Data ss:Type="String">Dropdown / Choice</Data></Cell>
+    <Cell><Data ss:Type="String">Mandatory; Comment &amp; Finding on No</Data></Cell>
+    <Cell><Data ss:Type="String">Yes | No | Not Applicable</Data></Cell>
+    <Cell><Data ss:Type="String">Tier 1, Tier 2</Data></Cell>
+   </Row>
+   <Row>
+    <Cell><Data ss:Type="String">MON-02 (Existing)</Data></Cell>
+    <Cell><Data ss:Type="String">Ongoing Monitoring</Data></Cell>
+    <Cell><Data ss:Type="String">Select completed monitoring frequencies.</Data></Cell>
+    <Cell><Data ss:Type="String">Multi-Select</Data></Cell>
+    <Cell><Data ss:Type="String">Mandatory</Data></Cell>
+    <Cell><Data ss:Type="String">Monthly | Quarterly | Annual</Data></Cell>
+    <Cell><Data ss:Type="String">Tier 1, Tier 2</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">DEMO-TXT-01 (Add in 5C)</Data></Cell>
+    <Cell><Data ss:Type="String">Assumptions and Limitations</Data></Cell>
+    <Cell><Data ss:Type="String">Summarize any changes in macroeconomic drivers or data sources during the review period.</Data></Cell>
+    <Cell><Data ss:Type="String">Free Text</Data></Cell>
+    <Cell><Data ss:Type="String">Mandatory</Data></Cell>
+    <Cell><Data ss:Type="String">N/A (Textarea)</Data></Cell>
+    <Cell><Data ss:Type="String">Tier 1, Tier 2</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">DEMO-NUM-01 (Add in 5C)</Data></Cell>
+    <Cell><Data ss:Type="String">Ongoing Monitoring</Data></Cell>
+    <Cell><Data ss:Type="String">Enter the latest observed primary performance metric (Gini / Recall %) from Q4 monitoring.</Data></Cell>
+    <Cell><Data ss:Type="String">Numeric</Data></Cell>
+    <Cell><Data ss:Type="String">Mandatory</Data></Cell>
+    <Cell><Data ss:Type="String">N/A (Decimal Number)</Data></Cell>
+    <Cell><Data ss:Type="String">Tier 1, Tier 2</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">DEMO-DT-01 (Add in 5C)</Data></Cell>
+    <Cell><Data ss:Type="String">Ongoing Monitoring</Data></Cell>
+    <Cell><Data ss:Type="String">Enter the date of the most recent completed monitoring report.</Data></Cell>
+    <Cell><Data ss:Type="String">Date</Data></Cell>
+    <Cell><Data ss:Type="String">Mandatory</Data></Cell>
+    <Cell><Data ss:Type="String">N/A (Date Picker)</Data></Cell>
+    <Cell><Data ss:Type="String">Tier 1, Tier 2</Data></Cell>
+   </Row>
+  </Table>
+ </Worksheet>
+
+ <!-- SHEET 5: REVIEW INITIATION (Page 3) -->
+ <Worksheet ss:Name="5_Review_Initiation">
+  <Table>
+   <Column ss:Width="90"/><Column ss:Width="120"/><Column ss:Width="210"/><Column ss:Width="80"/><Column ss:Width="110"/><Column ss:Width="140"/><Column ss:Width="140"/><Column ss:Width="200"/>
+   <Row ss:StyleID="sHeader">
+    <Cell><Data ss:Type="String">Demo Case</Data></Cell>
+    <Cell><Data ss:Type="String">Review Number</Data></Cell>
+    <Cell><Data ss:Type="String">Active Model</Data></Cell>
+    <Cell><Data ss:Type="String">Year</Data></Cell>
+    <Cell><Data ss:Type="String">Due Date</Data></Cell>
+    <Cell><Data ss:Type="String">Assigned Validator</Data></Cell>
+    <Cell><Data ss:Type="String">Initial Assignee</Data></Cell>
+    <Cell><Data ss:Type="String">Start Toggle</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">Case 1</Data></Cell>
+    <Cell><Data ss:Type="String">AR-2026-D01</Data></Cell>
+    <Cell><Data ss:Type="String">MOD-DEMO-01 — Commercial Real Estate PD Scorecard</Data></Cell>
+    <Cell><Data ss:Type="Number">2026</Data></Cell>
+    <Cell><Data ss:Type="String">2027-01-20</Data></Cell>
+    <Cell><Data ss:Type="String">New User 2</Data></Cell>
+    <Cell><Data ss:Type="String">New User 1</Data></Cell>
+    <Cell><Data ss:Type="String">ON (Owner/Developer Assessment)</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">AR-2026-D02</Data></Cell>
+    <Cell><Data ss:Type="String">MOD-DEMO-02 — AML Transaction Anomaly Detector</Data></Cell>
+    <Cell><Data ss:Type="Number">2026</Data></Cell>
+    <Cell><Data ss:Type="String">2026-12-20</Data></Cell>
+    <Cell><Data ss:Type="String">New User 2</Data></Cell>
+    <Cell><Data ss:Type="String">New User 1</Data></Cell>
+    <Cell><Data ss:Type="String">ON (Owner/Developer Assessment)</Data></Cell>
+   </Row>
+  </Table>
+ </Worksheet>
+
+ <!-- SHEET 6: OWNER / DEVELOPER ASSESSMENT (Page 4B) -->
+ <Worksheet ss:Name="6_Owner_Assessment">
+  <Table>
+   <Column ss:Width="90"/><Column ss:Width="110"/><Column ss:Width="110"/><Column ss:Width="180"/><Column ss:Width="260"/><Column ss:Width="240"/>
+   <Row ss:StyleID="sHeader">
+    <Cell><Data ss:Type="String">Demo Case</Data></Cell>
+    <Cell><Data ss:Type="String">Question Code</Data></Cell>
+    <Cell><Data ss:Type="String">Input Type</Data></Cell>
+    <Cell><Data ss:Type="String">Owner/Dev Answer</Data></Cell>
+    <Cell><Data ss:Type="String">Owner/Dev Comments</Data></Cell>
+    <Cell><Data ss:Type="String">Re-Submission Update (Case 2 after Return)</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">Case 1</Data></Cell>
+    <Cell><Data ss:Type="String">TIER-01</Data></Cell>
+    <Cell><Data ss:Type="String">Yes/No</Data></Cell>
+    <Cell><Data ss:Type="String">Yes</Data></Cell>
+    <Cell><Data ss:Type="String">Approved commercial real estate underwriting scope unchanged.</Data></Cell>
+    <Cell><Data ss:Type="String">N/A (Straight pass)</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">Case 1</Data></Cell>
+    <Cell><Data ss:Type="String">CHG-01</Data></Cell>
+    <Cell><Data ss:Type="String">Yes/No</Data></Cell>
+    <Cell><Data ss:Type="String">Yes</Data></Cell>
+    <Cell><Data ss:Type="String">Scorecard coefficients and segmentation remain unchanged.</Data></Cell>
+    <Cell><Data ss:Type="String">N/A</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">Case 1</Data></Cell>
+    <Cell><Data ss:Type="String">MON-05</Data></Cell>
+    <Cell><Data ss:Type="String">Dropdown</Data></Cell>
+    <Cell><Data ss:Type="String">Yes</Data></Cell>
+    <Cell><Data ss:Type="String">PSI, Gini, and backtesting thresholds are all green.</Data></Cell>
+    <Cell><Data ss:Type="String">N/A</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">Case 1</Data></Cell>
+    <Cell><Data ss:Type="String">MON-02</Data></Cell>
+    <Cell><Data ss:Type="String">Multi-Select</Data></Cell>
+    <Cell><Data ss:Type="String">Monthly; Quarterly</Data></Cell>
+    <Cell><Data ss:Type="String">All 2026 monthly and quarterly monitoring packs published.</Data></Cell>
+    <Cell><Data ss:Type="String">N/A</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">Case 1</Data></Cell>
+    <Cell><Data ss:Type="String">DEMO-TXT-01</Data></Cell>
+    <Cell><Data ss:Type="String">Free Text</Data></Cell>
+    <Cell><Data ss:Type="String">No material macro driver shifts; LTV and DSCR feeds verified.</Data></Cell>
+    <Cell><Data ss:Type="String">Data quality score averaged 99.2% across Q1-Q4.</Data></Cell>
+    <Cell><Data ss:Type="String">N/A</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">Case 1</Data></Cell>
+    <Cell><Data ss:Type="String">DEMO-NUM-01</Data></Cell>
+    <Cell><Data ss:Type="String">Numeric</Data></Cell>
+    <Cell><Data ss:Type="Number">68.4</Data></Cell>
+    <Cell><Data ss:Type="String">Gini (%) exceeds 55% benchmark threshold.</Data></Cell>
+    <Cell><Data ss:Type="String">N/A</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">Case 1</Data></Cell>
+    <Cell><Data ss:Type="String">DEMO-DT-01</Data></Cell>
+    <Cell><Data ss:Type="String">Date</Data></Cell>
+    <Cell><Data ss:Type="String">2026-10-15</Data></Cell>
+    <Cell><Data ss:Type="String">Q3/Q4 monitoring pack signed off on Oct 15.</Data></Cell>
+    <Cell><Data ss:Type="String">N/A</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">TIER-01</Data></Cell>
+    <Cell><Data ss:Type="String">Yes/No</Data></Cell>
+    <Cell><Data ss:Type="String">Yes</Data></Cell>
+    <Cell><Data ss:Type="String">Used solely for wire and ACH alert triage.</Data></Cell>
+    <Cell><Data ss:Type="String">No change required.</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">CHG-01</Data></Cell>
+    <Cell><Data ss:Type="String">Yes/No</Data></Cell>
+    <Cell><Data ss:Type="String">No</Data></Cell>
+    <Cell><Data ss:Type="String">Alert cutoff threshold tuned from 0.72 to 0.78 in Aug 2026 to curb false positives.</Data></Cell>
+    <Cell><Data ss:Type="String">Updated with MOR-2026-088 retro-approval reference &amp; attached evidence.</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">MON-05</Data></Cell>
+    <Cell><Data ss:Type="String">Dropdown</Data></Cell>
+    <Cell><Data ss:Type="String">No</Data></Cell>
+    <Cell><Data ss:Type="String">Feature PSI drift rule needs tighter alert threshold for cross-border wires.</Data></Cell>
+    <Cell><Data ss:Type="String">Attached updated 2027 monitoring plan draft.</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">MON-02</Data></Cell>
+    <Cell><Data ss:Type="String">Multi-Select</Data></Cell>
+    <Cell><Data ss:Type="String">Monthly</Data></Cell>
+    <Cell><Data ss:Type="String">Monthly runs completed; Q4 deep-dive pending.</Data></Cell>
+    <Cell><Data ss:Type="String">Added Quarterly after uploading Q3/Q4 summary.</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">DEMO-TXT-01</Data></Cell>
+    <Cell><Data ss:Type="String">Free Text</Data></Cell>
+    <Cell><Data ss:Type="String">Cross-border instant wire volume rose 18%, shifting velocity feature distributions.</Data></Cell>
+    <Cell><Data ss:Type="String">Feature drift observed in velocity_7d.</Data></Cell>
+    <Cell><Data ss:Type="String">Confirmed no pipeline schema breaks.</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">DEMO-NUM-01</Data></Cell>
+    <Cell><Data ss:Type="String">Numeric</Data></Cell>
+    <Cell><Data ss:Type="Number">54.2</Data></Cell>
+    <Cell><Data ss:Type="String">Recall (%) dipped below 60% target after threshold tuning.</Data></Cell>
+    <Cell><Data ss:Type="String">Recall restored to 61.5% in Oct shadow run.</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">DEMO-DT-01</Data></Cell>
+    <Cell><Data ss:Type="String">Date</Data></Cell>
+    <Cell><Data ss:Type="String">2026-09-30</Data></Cell>
+    <Cell><Data ss:Type="String">September monthly monitoring run completed.</Data></Cell>
+    <Cell><Data ss:Type="String">No change.</Data></Cell>
+   </Row>
+  </Table>
+ </Worksheet>
+
+ <!-- SHEET 7: EVIDENCE ATTACHMENTS IN DATAVERSE (Page 4D) -->
+ <Worksheet ss:Name="7_Evidence_Attachments">
+  <Table>
+   <Column ss:Width="90"/><Column ss:Width="110"/><Column ss:Width="240"/><Column ss:Width="150"/><Column ss:Width="240"/>
+   <Row ss:StyleID="sHeader">
+    <Cell><Data ss:Type="String">Demo Case</Data></Cell>
+    <Cell><Data ss:Type="String">Review No.</Data></Cell>
+    <Cell><Data ss:Type="String">Sample File Name to Upload (any PDF/XLSX/TXT)</Data></Cell>
+    <Cell><Data ss:Type="String">Link to Finding</Data></Cell>
+    <Cell><Data ss:Type="String">Document Reference Title</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">Case 1</Data></Cell>
+    <Cell><Data ss:Type="String">AR-2026-D01</Data></Cell>
+    <Cell><Data ss:Type="String">CRE_PD_Q4_Monitoring_Pack.pdf</Data></Cell>
+    <Cell><Data ss:Type="String">-- Review Level --</Data></Cell>
+    <Cell><Data ss:Type="String">CRE PD Scorecard Q4 Monitoring Pack</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">AR-2026-D02</Data></Cell>
+    <Cell><Data ss:Type="String">AML_Threshold_Alert_Metrics.xlsx</Data></Cell>
+    <Cell><Data ss:Type="String">-- Review Level --</Data></Cell>
+    <Cell><Data ss:Type="String">AML Threshold Tuning Impact Analysis</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">AR-2026-D02</Data></Cell>
+    <Cell><Data ss:Type="String">AML_Change_Governance_MOR.pdf</Data></Cell>
+    <Cell><Data ss:Type="String">FND-2026-D01</Data></Cell>
+    <Cell><Data ss:Type="String">MOR-2026-088 Remediation Evidence</Data></Cell>
+   </Row>
+  </Table>
+ </Worksheet>
+
+ <!-- SHEET 8: VALIDATOR REVIEW & FINDINGS (Page 4C) -->
+ <Worksheet ss:Name="8_Validator_And_Findings">
+  <Table>
+   <Column ss:Width="85"/><Column ss:Width="105"/><Column ss:Width="115"/><Column ss:Width="120"/><Column ss:Width="250"/><Column ss:Width="250"/>
+   <Row ss:StyleID="sHeader">
+    <Cell><Data ss:Type="String">Demo Case</Data></Cell>
+    <Cell><Data ss:Type="String">Question / Finding</Data></Cell>
+    <Cell><Data ss:Type="String">Agreement / Risk</Data></Cell>
+    <Cell><Data ss:Type="String">Validator Value / Status</Data></Cell>
+    <Cell><Data ss:Type="String">Validator Rationale / Finding Description</Data></Cell>
+    <Cell><Data ss:Type="String">Workflow Action</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">Case 1</Data></Cell>
+    <Cell><Data ss:Type="String">All 7 Questions</Data></Cell>
+    <Cell><Data ss:Type="String">Agree</Data></Cell>
+    <Cell><Data ss:Type="String">Match Owner Values (68.4 / 2026-10-15)</Data></Cell>
+    <Cell><Data ss:Type="String">Independently verified Q4 monitoring pack and data quality logs; no exceptions.</Data></Cell>
+    <Cell><Data ss:Type="String">No Findings → Approve Validation</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">CHG-01</Data></Cell>
+    <Cell><Data ss:Type="String">Disagree</Data></Cell>
+    <Cell><Data ss:Type="String">No</Data></Cell>
+    <Cell><Data ss:Type="String">Threshold tuning was deployed prior to MRM change governance sign-off; MOR reference missing initially.</Data></Cell>
+    <Cell><Data ss:Type="String">Return to Developer → Re-verify MOR → Approve Validation</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">MON-05</Data></Cell>
+    <Cell><Data ss:Type="String">Disagree</Data></Cell>
+    <Cell><Data ss:Type="String">No</Data></Cell>
+    <Cell><Data ss:Type="String">Current PSI alert thresholds did not trigger despite 18% cross-border shift.</Data></Cell>
+    <Cell><Data ss:Type="String">Linked to Finding FND-2026-D02</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">Other 5 Questions</Data></Cell>
+    <Cell><Data ss:Type="String">Agree</Data></Cell>
+    <Cell><Data ss:Type="String">54.2 / 2026-09-30</Data></Cell>
+    <Cell><Data ss:Type="String">Confirmed monitoring metrics and pipeline integrity.</Data></Cell>
+    <Cell><Data ss:Type="String">Reviewed</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2 Finding 1</Data></Cell>
+    <Cell><Data ss:Type="String">FND-2026-D01 (CHG-01)</Data></Cell>
+    <Cell><Data ss:Type="String">High</Data></Cell>
+    <Cell><Data ss:Type="String">Open (Target: +30d)</Data></Cell>
+    <Cell><Data ss:Type="String">Unapproved threshold modification from 0.72 to 0.78; requires formal MOR-2026-088 &amp; ARCH-901 sign-off.</Data></Cell>
+    <Cell><Data ss:Type="String">Owner: New User 1</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2 Finding 2</Data></Cell>
+    <Cell><Data ss:Type="String">FND-2026-D02 (MON-05)</Data></Cell>
+    <Cell><Data ss:Type="String">Medium</Data></Cell>
+    <Cell><Data ss:Type="String">In Remediation (Target: +60d)</Data></Cell>
+    <Cell><Data ss:Type="String">Recalibrate velocity_7d PSI threshold and add quarterly cross-border backtesting.</Data></Cell>
+    <Cell><Data ss:Type="String">Owner: New User 1</Data></Cell>
+   </Row>
+  </Table>
+ </Worksheet>
+
+ <!-- SHEET 9: MANAGER / DIRECTOR APPROVAL & ATTESTATION (Page 4D) -->
+ <Worksheet ss:Name="9_Manager_Approval_Attest">
+  <Table>
+   <Column ss:Width="90"/><Column ss:Width="170"/><Column ss:Width="140"/><Column ss:Width="180"/><Column ss:Width="260"/>
+   <Row ss:StyleID="sHeader">
+    <Cell><Data ss:Type="String">Demo Case</Data></Cell>
+    <Cell><Data ss:Type="String">Section / Final Field</Data></Cell>
+    <Cell><Data ss:Type="String">Conclusion / Value</Data></Cell>
+    <Cell><Data ss:Type="String">MOR / Ref</Data></Cell>
+    <Cell><Data ss:Type="String">Rationale / Executive Summary / Attestation</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">Case 1</Data></Cell>
+    <Cell><Data ss:Type="String">All Active Sections</Data></Cell>
+    <Cell><Data ss:Type="String">Accept</Data></Cell>
+    <Cell><Data ss:Type="String">—</Data></Cell>
+    <Cell><Data ss:Type="String">First-line evidence and validator review confirm model remains sound and compliant.</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase1">
+    <Cell><Data ss:Type="String">Case 1</Data></Cell>
+    <Cell><Data ss:Type="String">Final Outcome &amp; Tier</Data></Cell>
+    <Cell><Data ss:Type="String">Fit for Purpose / Tier 1</Data></Cell>
+    <Cell><Data ss:Type="String">Validation Manager</Data></Cell>
+    <Cell><Data ss:Type="String">Rationale: Gini 68.4% and zero findings. Summary: Annual review completed with full compliance; approved for continued Tier 1 use.</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">Model Changes &amp; Monitoring</Data></Cell>
+    <Cell><Data ss:Type="String">Modify</Data></Cell>
+    <Cell><Data ss:Type="String">MOR-2026-088 / FND-2026-D01</Data></Cell>
+    <Cell><Data ss:Type="String">Approve continued use conditionally pending closure of FND-2026-D01 and FND-2026-D02.</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">Other Active Sections</Data></Cell>
+    <Cell><Data ss:Type="String">Accept</Data></Cell>
+    <Cell><Data ss:Type="String">—</Data></Cell>
+    <Cell><Data ss:Type="String">No additional material concerns noted.</Data></Cell>
+   </Row>
+   <Row ss:StyleID="sCase2">
+    <Cell><Data ss:Type="String">Case 2</Data></Cell>
+    <Cell><Data ss:Type="String">Final Outcome &amp; Tier</Data></Cell>
+    <Cell><Data ss:Type="String">Fit for Purpose with Conditions / Tier 2</Data></Cell>
+    <Cell><Data ss:Type="String">Validation Manager</Data></Cell>
+    <Cell><Data ss:Type="String">Rationale: Conditions address threshold governance and PSI drift. Summary: Model retained conditionally with 2 tracked remediation items.</Data></Cell>
+   </Row>
+  </Table>
+ </Worksheet>
+</Workbook>

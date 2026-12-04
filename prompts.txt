@@ -1,0 +1,290 @@
+################################################################################
+MRM - MODEL ANNUAL REVIEW MANAGEMENT SYSTEM
+COMPLETE MICROSOFT COPILOT PROMPT PACK (MASTER + PAGES 1 TO 5C)
+################################################################################
+HOW TO USE THIS FILE IN MICROSOFT COPILOT:
+1. Start a Microsoft Copilot chat and paste [SECTION 0: MASTER META-PROMPT].
+2. (Optional for Challenge Demo) Ask Copilot to output the 21-table Dataverse
+   Schema Dictionary & Mermaid ER Diagram first.
+3. For each screen below, attach that screen's mockup screenshot image in
+   Copilot and paste the corresponding [HUMAN ASK - PAGE X].
+4. Copy the <50,000-char prompt Copilot generates and paste it into Power Apps
+   Model-Driven App -> Add page -> Generative page ("Describe a page") after
+   binding the listed <=6 tables in "Add data".
+################################################################################
+
+
+================================================================================
+SECTION 0: MASTER META-PROMPT (PASTE FIRST INTO MICROSOFT COPILOT)
+================================================================================
+
+You are a Senior Microsoft Power Apps Architect, Model-Driven App Generative Pages Specialist, and Banking UX Designer.
+
+I am building a Power Apps Model-Driven App using the Generative Pages ("Describe a page" — React 17 + TypeScript + Fluent UI v9) feature for:
+"MRM - Model Annual Review Management System" (First Citizens India).
+
+YOUR TASK:
+Do NOT write React code yourself unless I ask. Instead, using the full application specification, 21-table Dataverse schema, choice values, workflow rules, and technical guardrails below, generate detailed, self-contained prompts (each strictly between 6,000 and 15,000 characters — well below the 50,000-character Power Apps MDA Generative Page limit) that I can paste directly into Power Apps "Describe a page" to build each screen.
+
+Because each prompt must be exhaustive (including exact table bindings, logical names, layout, micro-UI rules, validation, error states, and workflow triggers), output ONE page prompt per reply when I ask for a specific page (e.g., "Generate Page 1"), referencing any attached mockup screenshot image I provide.
+
+1. NON-NEGOTIABLE ARCHITECTURE & CONSTRAINTS
+- Single Model-Driven App using Generative Pages (React 17 + TypeScript + @fluentui/react-components + @fluentui/react-icons ONLY).
+- Each Generative Page can bind AT MOST 6 Dataverse tables. All 21 tables already exist (cra2f_*). Do NOT propose new tables, custom APIs, or HTTP-triggered Power Automate flows.
+- Existing Dataverse-triggered Power Automate flows already handle:
+  1) Review initiation questionnaire snapshot creation when cra2f_annualreviews is created.
+  2) Stage transitions, Current Stage updates, assignee routing, Workflow History logging, and notifications whenever cra2f_reviewstatus is updated.
+- Never use React 18 hooks (e.g., React.useId). Always wrap the default export in a React ErrorBoundary. Root container must use height: '100%', overflowY: 'auto', boxSizing: 'border-box'.
+
+2. BRANDING & VISUAL SYSTEM
+- Header Title: "MRM - Model Annual Review Management System" (do NOT use "FCI", "IRIS", or "Tier 1–4 Model Annual Review Management System").
+- Pages 1–3 show a brand Badge "MRM - Model Annual Review Management System". Pages 4A–5C show the title text plus a size="large" brand Badge for the screen name.
+- Configurable constants at top of each page: LOGO_WEBRESOURCE = '' and PAGE_IDS object for cross-page Xrm.Navigation.navigateTo({ pageType: 'generative', pageId, entityName, recordId, data }).
+- Color Tokens:
+  Navy: #003B71 | Primary Blue: #005EB8 | Light Blue Background: #EAF4FB | Border: #D5E3EF (1px solid, 6–8px radius, no heavy shadows) | Text: #1F2937 | Muted: #64748B | White: #FFFFFF | Success: #107C10 | Warning: #D97706 | Danger: #C50F1F | Info: #0078D4.
+- Footer: "© <Year> First Citizens India | Model Risk Management" and "Secure • Compliant • Trusted".
+- Status Colors: Draft = gray; Owner/Dev Assessment = blue; Validator Review = teal/blue; Manager/Director Approval = indigo/purple; Returned (Owner/Validator) = amber/orange; Completed = green; Overdue = red; Cancelled = muted red-gray.
+
+3. MANDATORY TECHNICAL GUARDRAILS (INCLUDE IN EVERY GENERATED PROMPT)
+1) Lookup Normalization & Write Format: dataApi.queryTable() may return _<field>_value as "/cra2f_table(guid)". Always normalize every primary ID and lookup via UUID regex /[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i lowercased before comparing IDs or building Maps. When creating/updating lookups via dataApi, ALWAYS set _<field>_value: "/cra2f_singularlogicalname(<guid>)" (NEVER @odata.bind).
+2) Signed-In User & Persona Resolution: Resolve current user via (window as any)?.Xrm || (window as any)?.parent?.Xrm -> Utility.getGlobalContext().userSettings (matching userId to cra2f_dataverseuserid, or userName/email to cra2f_displayname/cra2f_email). If multiple active users share the same email, show a Persona Switcher dropdown in the header. Pass activeUserId via pageInput.data.
+3) Navy Bar Contrast & Non-Wrapping Badges: On #003B71 navy bars, use styled <button> pills (NOT Fluent <Tab>/<TabList>) so text stays pure white (#FFFFFF). On question cards, apply flexShrink: 0, whiteSpace: 'nowrap' on question code badges and right-aligned buttons with flexWrap: 'nowrap' header rows.
+4) Dynamic Choice Labels & Pagination: Use getFormatted(row, field) (@OData.Community.Display.V1.FormattedValue) and dataApi.getChoices() with safe fallbacks. Use pageSize: 500 with hasMoreRows/loadMoreRows helper and Promise.all concurrent loads.
+5) Safe Cross-Page Navigation: Guard Xrm.Navigation.navigateTo with PAGE_IDS check; show an info MessageBar if empty.
+
+4. ROLES, WORKFLOW & CHOICE INTEGERS
+- Roles (cra2f_applicationroles / cra2f_userroleassignments): Administrator, Model Owner & Model Developer (interchangeable 1st-line), MRM Validator, Validation Manager & Validation Director (interchangeable final approvers), Read Only.
+- cra2f_reviewstatus: Draft=825790000, Owner/Developer Assessment=825790001, Validator Review=825790002, Manager/Director Approval=825790003, Returned to Owner/Developer=825790004, Returned to Validator=825790005, Completed=825790006, Cancelled=825790007, Reopened=825790008.
+- cra2f_currentstage: Owner/Developer Assessment=825790000, Validator Review=825790001, Manager/Director Approval=825790002, Draft=825790003, Completed=825790004.
+- cra2f_validatoragreement: Agree=825790000, Disagree=825790001, Pending=825790002.
+- cra2f_respondingrole: Owner/Developer=825790000, Validator=825790001.
+- cra2f_attestationrole: Owner/Developer=825790000, Validator=825790001, Manager/Director=825790002.
+- Transitions: Submit Assessment -> 825790002 | Return to Developer -> 825790004 | Approve Validation -> 825790003 | Return to Validator -> 825790005 | Attest & Complete -> 825790006 + completiondate. Completed reviews are 100% read-only.
+
+5. EXACT 21-TABLE DATAVERSE SCHEMA (cra2f_*)
+1. cra2f_annualreviews (PK cra2f_annualreviewsid, Name cra2f_reviewnumber): cra2f_reviewyear, cra2f_reviewversion, cra2f_duedate, cra2f_completiondate, cra2f_reviewstatus, cra2f_currentstage, cra2f_finalmodeltier, cra2f_finaloutcome, cra2f_finalrationale, cra2f_annualreviewsummary, cra2f_isactive, _cra2f_modelname_value->cra2f_models, _cra2f_currentassignee_value->cra2f_applicationusers, _cra2f_assignedvalidator_value->cra2f_applicationusers.
+2. cra2f_models (PK cra2f_modelsid, Name cra2f_modelname): cra2f_modelinventoryid, cra2f_modeltier, cra2f_workstream, cra2f_modeldescription, cra2f_validationrating, cra2f_lastreviewdate, cra2f_nextreviewdate, cra2f_isactive, _cra2f_departmentname_value->cra2f_departments, _cra2f_modelcategoryname_value->cra2f_modelcategories, _cra2f_modeltypename_value->cra2f_modeltypes, _cra2f_modelownername_value, _cra2f_modeldevelopername_value, _cra2f_modelanalystname_value, _cra2f_validationmanagername_value, _cra2f_validationdirectorname_value (->cra2f_applicationusers).
+3. cra2f_workflowhistory (PK cra2f_workflowhistoryid, Name cra2f_workflowhistoryname): cra2f_action, cra2f_actiondate, cra2f_fromstage, cra2f_tostage, cra2f_comments, cra2f_issystemaction, _cra2f_annualreview_value, _cra2f_performedby_value, _cra2f_actingrole_value.
+4. cra2f_applicationusers (PK cra2f_applicationusersid, Name cra2f_displayname): cra2f_email, cra2f_dataverseuserid, cra2f_lanid, _cra2f_departmentname_value, cra2f_isactive.
+5. cra2f_applicationroles (PK cra2f_applicationrolesid, Name cra2f_applicationrolename): cra2f_description, cra2f_isactive.
+6. cra2f_userroleassignments (PK cra2f_userroleassignmentsid, Name cra2f_assignmentname): _cra2f_displayname_value->cra2f_applicationusers, _cra2f_applicationrolename_value->cra2f_applicationroles, cra2f_effectivefrom, cra2f_effectiveto, cra2f_isactive.
+7. cra2f_departments (PK cra2f_departmentsid, Name cra2f_departmentname): cra2f_departmentcode, cra2f_isactive.
+8. cra2f_modeltypes (PK cra2f_modeltypesid, Name cra2f_modeltypename): cra2f_description, cra2f_isactive.
+9. cra2f_modelcategories (PK cra2f_modelcategoriesid, Name cra2f_modelcategoryname): cra2f_description, cra2f_isactive.
+10. cra2f_questioncategories (PK cra2f_questioncategoriesid, Name cra2f_categoryname): cra2f_description, cra2f_displayorder, cra2f_isactive.
+11. cra2f_questions (PK cra2f_questionsid, Name cra2f_questioncode): cra2f_questiontext, cra2f_guidancetext, _cra2f_questioncategory_value, cra2f_responsetype, cra2f_displayorder, cra2f_versionnumber, cra2f_mandatory, cra2f_commentrequiredforno, cra2f_attachmentallowed, cra2f_attachmentrequiredforno, cra2f_findingallowed, cra2f_findingrequiredforno, cra2f_activefrom, cra2f_activeto, cra2f_isactive.
+12. cra2f_responsechoices (PK cra2f_responsechoicesid, Name cra2f_choicelabel): cra2f_displayorder, _cra2f_questioncode_value->cra2f_questions, cra2f_isactive.
+13. cra2f_modeltierapplicability (PK cra2f_modeltierapplicabilityid, Name cra2f_applicabilityname): _cra2f_questioncode_value->cra2f_questions, cra2f_modeltier, cra2f_isactive.
+14. cra2f_reviewquestions (PK cra2f_reviewquestionsid, Name cra2f_reviewquestionname): _cra2f_annualreview_value, _cra2f_questioncategory_value, _cra2f_sourcequestion_value->cra2f_questions, cra2f_questioncode, cra2f_questiontext, cra2f_guidancetext, cra2f_displayorder, cra2f_mandatory, cra2f_responsetype, cra2f_commentrequiredforno, cra2f_attachmentallowed, cra2f_attachmentrequiredforno, cra2f_findingallowed, cra2f_findingrequiredforno, cra2f_questionversion, cra2f_isactive.
+15. cra2f_reviewquestioncontext (PK cra2f_reviewquestioncontextid, Name cra2f_contextname): cra2f_contextvalue, _cra2f_reviewquestion_value, cra2f_asofdate, cra2f_retrievedon, cra2f_sourcerecordid, cra2f_sourcesystem, cra2f_iscurrent.
+16. cra2f_reviewresponses (PK cra2f_reviewresponsesid, Name cra2f_responsename): _cra2f_reviewquestion_value, _cra2f_ownerdeveloperchoice_value->cra2f_responsechoices, cra2f_ownerdevelopercomments, _cra2f_ownerdevelopercompletedby_value, cra2f_ownerdevelopercompletedon, cra2f_ownerdeveloperdate, cra2f_ownerdevelopernumber, cra2f_ownerdevelopertext, cra2f_ownerdeveloperyesno, cra2f_validatoragreement, _cra2f_validatorchoice_value->cra2f_responsechoices, cra2f_validatorcomments, _cra2f_validatorcompletedby_value, cra2f_validatorcompletedon, cra2f_validatordate, cra2f_validatornumber, cra2f_validatortext, cra2f_validatoryesno.
+17. cra2f_reviewresponseselections (PK cra2f_reviewresponseselectionsid, Name cra2f_selectionname): cra2f_respondingrole, _cra2f_responsename_value->cra2f_reviewresponses, _cra2f_choicelabel_value->cra2f_responsechoices, cra2f_isactive.
+18. cra2f_findings (PK cra2f_findingsid, Name cra2f_findingtitle): cra2f_findingnumber, cra2f_findingdescription, cra2f_riskrating, cra2f_findingstatus, _cra2f_annualreview_value, _cra2f_findingowner_value, _cra2f_reviewquestion_value, cra2f_targetdate, cra2f_closuredate, cra2f_closurecomment, cra2f_archerreference, cra2f_morreference.
+19. cra2f_documentattachments (PK cra2f_documentattachmentsid, EntitySet cra2f_documentattachmentses, Name cra2f_documentreference): cra2f_sharepointitemid (auto-fill 'DATAVERSE'), cra2f_attachmentfile (Dataverse FileType column for binary upload/download), _cra2f_annualreview_value, _cra2f_finding_value, _cra2f_reviewquestion_value.
+20. cra2f_attestations (PK cra2f_attestationsid, Name cra2f_attestationname): cra2f_attestationrole, cra2f_attestationtext, cra2f_attestedon, cra2f_isconfirmed, cra2f_reviewversion, cra2f_isactive, _cra2f_annualreview_value, _cra2f_attestinguser_value.
+21. cra2f_sectionconclusions (PK cra2f_sectionconclusionsid, Name cra2f_sectionconclusionsname): _cra2f_annualreview_value, _cra2f_questioncategory_value, cra2f_approveraction, cra2f_conclusiontext, cra2f_findingconditionmorreference, _cra2f_enteredby_value, cra2f_enteredon.
+
+JOIN NOTE: cra2f_responsechoices links via _cra2f_questioncode_value to cra2f_questions, so Pages 4B/4C join choices using cra2f_reviewquestions._cra2f_sourcequestion_value.
+Confirm you have absorbed these specs and wait for my per-page requests with attached mockup screenshots.
+
+
+================================================================================
+SECTION 1: HUMAN ASK - PAGE 1 (HOME DASHBOARD & MY REVIEWS)
+[Attach: Home Dashboard + My Reviews mockup images]
+================================================================================
+
+Using the schema and specs I shared earlier and the attached sample screen image(s) for Home Dashboard and My Reviews, generate a detailed, ready-to-paste prompt (under 50,000 characters) for Power Apps MDA Generative Pages ("Describe a page") to build Page 1 (Home & My Reviews).
+
+Make sure the prompt you generate includes:
+- Bound tables (6): cra2f_annualreviews, cra2f_models, cra2f_workflowhistory, cra2f_applicationusers, cra2f_userroleassignments, cra2f_applicationroles.
+- Visual layout from the attached images (Welcome hero banner with "Stronger Models / Safer Decisions" and optional HERO_BANNER_WEBRESOURCE, KPI cards row, My Tasks table, pure SVG Reviews by Status donut chart, Quick Actions, Recent Activity feed, and My Reviews tabbed queue), applying our branding updates: NO "FCI", "IRIS", or "Tier 1–4" text; show "MRM - Model Annual Review Management System" in the header; NO duplicate vertical left sidebar (place Home, My Reviews (count), All Reviews [Admin/Validator/Approver only], Model Inventory, Administration [Admin only] in the #003B71 navy horizontal bar as white <button> pills); NO SharePoint links/buttons in Quick Actions.
+- User & role resolution via Xrm globalContext + Persona Switcher dropdown if multiple active users share an email; security-trimmed scope per role; Admin-only "Total Active (Admin)" KPI card.
+- Clicking any KPI card switches to My Reviews with that tab applied. My Priority Tasks shows up to 6 items sorted Overdue -> Returned -> Due <= 7d -> others.
+- My Reviews must show live counts on ALL 5 tabs: All (X), Pending (X), Overdue (X), Returned (X), Completed (X), plus filters (Status, Stage, Tier, Year, Global Search) and Clear Filters button.
+- Include all technical guardrails (UUID regex lookup normalization, Promise.all with top 25 on workflowhistory, PAGE_IDS navigation to allReviews/modelInventory/reviewWorkspace/administration, ErrorBoundary, React 17 safe).
+
+Output only the clean Power Apps MDA prompt for Page 1.
+
+
+================================================================================
+SECTION 2: HUMAN ASK - PAGE 2 (ALL REVIEWS)
+[Attach: 3. All Reviews mockup image]
+================================================================================
+
+Using the schema and specs I shared earlier and the attached sample image for "3. All Reviews", generate a detailed, ready-to-paste prompt (under 50,000 characters) for Power Apps MDA Generative Pages ("Describe a page") to build Page 2 (All Reviews).
+
+Make sure the prompt you generate includes:
+- Bound tables (6): cra2f_annualreviews, cra2f_models, cra2f_departments, cra2f_modelcategories, cra2f_applicationusers, cra2f_userroleassignments (read role name from formatted _cra2f_applicationrolename_value lookup to stay within 6 tables).
+- Visual layout from the attached image: Top MRM header, #003B71 navy horizontal nav bar (white <button> pills, NO duplicate left sidebar), page title "All Annual Reviews" with summary count badges (Total, Active, Overdue, Completed) and "Export CSV" button (filename MRM_All_Annual_Reviews_<date>.csv).
+- Role guard: Restrict access to oversight roles (Administrator, MRM Validator, Validation Manager, Validation Director, Read Only); show an "Authorized Oversight Roles Only" message card with a button back to My Reviews for 1st-line-only users.
+- Filters: Server-delegable filters for Review Year, Status, Stage, Assignee, plus client filters for Model Tier, Model Category, Department, Workstream (from cra2f_models.cra2f_workstream), Search box, and Reset All Filters button.
+- Sortable data grid (Review No., Model Name, Tier, Category, Department, Workstream, Stage, Status pill with Overdue detection, Due Date, Assignee, View button opening reviewWorkspace via PAGE_IDS) and pagination controls (10 / 25 / 50 per page, Showing X-Y of Z).
+- Include all technical guardrails (UUID regex lookup normalization, React 17 safe, ErrorBoundary).
+
+Output only the clean Power Apps MDA prompt for Page 2.
+
+
+================================================================================
+SECTION 3: HUMAN ASK - PAGE 3 (MODEL INVENTORY)
+[Attach: 4. Model Inventory mockup image]
+================================================================================
+
+Using the schema and specs I shared earlier and the attached sample image for "4. Model Inventory", generate a detailed, ready-to-paste prompt (under 50,000 characters) for Power Apps MDA Generative Pages ("Describe a page") to build Page 3 (Model Inventory).
+
+Make sure the prompt you generate includes:
+- Bound tables (6): cra2f_models, cra2f_modeltypes, cra2f_modelcategories, cra2f_departments, cra2f_applicationusers, cra2f_annualreviews.
+- Visual layout from the attached image: Top MRM header, navy horizontal nav bar (white <button> pills, NO duplicate left sidebar), "Create Annual Review" and "+ Add Model" buttons, multi-filter card (Model Tier, Model Type, Model Category, Department, Active/Inactive Status, Search, Clear Filters), and paginated grid (10/25/50) showing Model ID, Model Name (with Owner & Workstream), Tier, Type, Category, Department, Validation Rating badge, Active/Inactive badge, View & Edit actions.
+- Clicking a model row or View opens a 3-tab Model Detail view: Overview, Participants (5 role cards), and Annual Reviews (with Open button navigating to reviewWorkspace). Do NOT include any SharePoint Documents tab.
+- Add/Edit Model dialog with all fields (Inventory ID, Name, Tier, Type, Category, Dept, Workstream, Validation Rating, Owner, Developer, Validation Manager, Validation Director, Analyst, Active Switch, Last/Next Review Dates, Description), writing all lookups as "/cra2f_table(guid)".
+- Create Annual Review dialog: select Active Model, Review Number, Year, Due Date, Assigned Validator (defaults to model's Analyst), Initial Assignee (defaults to Model Owner falling back to Model Developer), and toggle "Start in Owner/Developer Assessment (825790001)" vs "Draft (825790000)". Do NOT build snapshot logic in UI; backend flow handles it.
+- Include all technical guardrails (UUID regex lookup normalization, dynamic getChoices with fallbacks, React 17 safe, ErrorBoundary).
+
+Output only the clean Power Apps MDA prompt for Page 3.
+
+
+================================================================================
+SECTION 4: HUMAN ASK - PAGE 4A (REVIEW WORKSPACE HUB, DETAILS, SUMMARY & HISTORY)
+[Attach: 1. Review Workspace + 2. Model Details + 8. Completed Summary + 9. Workflow History images]
+================================================================================
+
+Using the schema and specs I shared earlier and the attached sample images for Review Workspace, Model Details, Completed Summary, and Workflow History, generate a detailed, ready-to-paste prompt (under 50,000 characters) for Power Apps MDA Generative Pages ("Describe a page") to build Page 4A (Review Workspace Hub).
+
+Make sure the prompt you generate includes:
+- Bound tables (6): cra2f_annualreviews, cra2f_models, cra2f_workflowhistory, cra2f_attestations, cra2f_findings, cra2f_documentattachments.
+- Top MRM header with size="large" "Review Workspace" badge, Review selector dropdown (works even if opened standalone without recordId), Back button, Refresh button, and #003B71 navy section bar with white <button> pills: Review Overview, Model Details, Owner/Dev Assessment (navigates to 4B), Validator Review (4C), Findings (count -> 4C), Documents (count -> 4D), Approval (4D), Review & Model Summary (in-page), Workflow History (in-page).
+- Workspace Summary Card: Review No., Model Name, Status pill, metadata line, ONLY ONE "Export as PDF" button at the top right (do NOT add a second Export as PDF button or any "Generate Word Doc" button), and 4-stage color progress stepper (green check=done, blue=active, orange undo=returned, gray=future).
+- "Review & Model Summary" section (replaces Completed Summary so it works at any stage): consolidated dossier showing Annual Review details, Final Outcome/Tier/Rationale/Executive Summary, complete Model Details & 5 Participants, Findings Register table, Document Attachments list, Attestations log, and Workflow Audit History.
+- "Export as PDF" action: opens a clean A4 print window with CSS `* { -webkit-print-color-adjust: exact !important; print-color-adjust: exact !important; }` plus `box-shadow: inset 0 0 0 1000px` on navy headers and light-blue table headers so background colors print properly, with an automatic .html Blob download fallback if popups are blocked.
+- Model Details 3-card view and newest/oldest toggleable Workflow History timeline. Remove all SharePoint links/URLs. Include UUID regex normalization and ErrorBoundary.
+
+Output only the clean Power Apps MDA prompt for Page 4A.
+
+
+================================================================================
+SECTION 5: HUMAN ASK - PAGE 4B (OWNER/DEVELOPER ASSESSMENT)
+[Attach: 3. Owner/Developer Assessment mockup image]
+================================================================================
+
+Using the schema and specs I shared earlier and the attached sample image for "3. Owner/Developer Assessment", generate a detailed, ready-to-paste prompt (under 50,000 characters) for Power Apps MDA Generative Pages ("Describe a page") to build Page 4B (Owner/Developer Assessment).
+
+Make sure the prompt you generate includes:
+- Bound tables (6): cra2f_annualreviews, cra2f_reviewquestions, cra2f_questioncategories, cra2f_reviewresponses, cra2f_responsechoices, cra2f_reviewresponseselections.
+- Top MRM header with size="large" "Owner/Developer Assessment" badge, Review selector, Workspace Hub back button, Refresh button; navy sub-bar showing "X of Y required questions completed", unsaved edits badge, status pill, and "Evidence / Docs" button navigating to Page 4D (Documents tab).
+- Left Category navigation card with ProgressBar ("All Sections" + active categories from cra2f_questioncategories) and main questionnaire panel of Question cards.
+- Dynamic response input rendering based on cra2f_responsetype label:
+  1) Yes/No (3-state dropdown "-- Select Yes / No --", "Yes", "No" using cra2f_ownerdeveloperyesno; untouched rows without cra2f_ownerdevelopercompletedon must show blank instead of false "No")
+  2) Choice / Dropdown (joining cra2f_responsechoices via cra2f_reviewquestions._cra2f_sourcequestion_value -> cra2f_responsechoices._cra2f_questioncode_value, saved to _cra2f_ownerdeveloperchoice_value)
+  3) Multi-Select checkboxes (reading/writing cra2f_reviewresponseselections with cra2f_respondingrole=825790000)
+  4) Free Text (cra2f_ownerdevelopertext), Numeric (cra2f_ownerdevelopernumber), Date (cra2f_ownerdeveloperdate).
+- Question code badge must use flexShrink: 0, whiteSpace: 'nowrap' so long question text never clips it.
+- Sticky footer with "Save Draft" (saves ONLY changed/dirty responses) and "Submit to Validator" (validates all mandatory answers + cra2f_commentrequiredforno when "No" is chosen, opens Attestation checkbox dialog, updates cra2f_reviewstatus=825790002).
+- Editable ONLY when reviewStatus is Draft (825790000), Owner/Dev Assessment (825790001), or Returned to Owner/Dev (825790004) AND assigned user matches; otherwise strictly read-only. Include UUID regex normalization and "/cra2f_table(guid)" lookup writes.
+
+Output only the clean Power Apps MDA prompt for Page 4B.
+
+
+================================================================================
+SECTION 6: HUMAN ASK - PAGE 4C (VALIDATOR REVIEW & FINDINGS)
+[Attach: 4. Validator Review + 5. Findings mockup images]
+================================================================================
+
+Using the schema and specs I shared earlier and the attached sample images for "4. Validator Review" and "5. Findings", generate a detailed, ready-to-paste prompt (under 50,000 characters) for Power Apps MDA Generative Pages ("Describe a page") to build Page 4C (Validator Review & Findings).
+
+Make sure the prompt you generate includes:
+- Bound tables (6): cra2f_annualreviews, cra2f_reviewquestions, cra2f_questioncategories, cra2f_reviewresponses, cra2f_responsechoices, cra2f_findings.
+- Top MRM header with size="large" "Validator Review & Findings" badge, Review selector, Workspace Hub back button, Refresh button.
+- Navy #003B71 sub-bar using styled <button> pills (NOT Fluent Tabs) so "Validator Comparison" and "Findings (X)" text renders pure white (#FFFFFF).
+- Validator Comparison view: 5 summary stat tiles (Questions Reviewed, Agreements, Disagreements, Open Findings, Missing Rationale), category filter pills, and side-by-side cards:
+  - Left pane: Read-only First-Line Response & Comments.
+  - Right pane: Validator Agreement dropdown (Agree=825790000, Disagree=825790001, Pending=825790002), dynamic Independent Validator Response control (joining choices via _cra2f_sourcequestion_value), and Validator Rationale textarea (show required warning if Disagree and comments empty).
+  - Question header row must use flexWrap: 'nowrap', flexShrink: 0 and whiteSpace: 'nowrap' on the question code badge (e.g. MON-04) and on the right-pinned "+ Create Finding" button so the badge never wraps and the button never shifts left.
+- Sticky footer: "Return to Developer" (opens modal requiring non-empty return comment + optional affected section -> updates cra2f_reviewstatus=825790004), "Save Validation Draft" (saves dirty rows only), and "Approve Validation" (validates all questions reviewed, all disagreements have rationale, opens Attestation checkbox dialog -> updates cra2f_reviewstatus=825790003).
+- Findings tab: Search, Risk Rating & Status filters, "+ New Finding" / "Edit" modal (Finding #, Title, Description, Related Question, Risk Rating [High=red, Medium=amber, Low=green], Status, Finding Owner, Target Date with overdue days calculation, Archer Ref, MOR Ref, Closure Date/Comment).
+- Editable ONLY when reviewStatus is Validator Review (825790002) or Returned to Validator (825790005) and user is assigned Validator. Include UUID regex normalization and "/cra2f_table(guid)" lookup writes.
+
+Output only the clean Power Apps MDA prompt for Page 4C.
+
+
+================================================================================
+SECTION 7: HUMAN ASK - PAGE 4D (MANAGER/DIRECTOR APPROVAL & DATAVERSE DOCUMENTS)
+[Attach: 6. Document Attachments + 7. Manager/Director Approval mockup images]
+================================================================================
+
+Using the schema and specs I shared earlier and the attached sample images for "6. Document Attachments" and "7. Manager/Director Approval", generate a detailed, ready-to-paste prompt (under 50,000 characters) for Power Apps MDA Generative Pages ("Describe a page") to build Page 4D (Approval & Documents).
+
+Make sure the prompt you generate includes:
+- Bound tables (6): cra2f_annualreviews, cra2f_sectionconclusions, cra2f_questioncategories, cra2f_findings, cra2f_attestations, cra2f_documentattachments.
+- Top MRM header with size="large" "Approval & Documents" badge, Review selector, Workspace Hub back button, Refresh button.
+- Navy #003B71 sub-bar using styled <button> pills (NOT Fluent Tabs) so "Manager/Director Approval" and "Document Attachments (X)" text renders pure white (#FFFFFF).
+- Approval view: 5 summary stat tiles (Sections Concluded, Open Findings, High-Risk Findings, Documents Attached, Attestations) and 3 sub-tabs ("1. Section Conclusions", "2. Findings Review", "3. Final Decision & Attestation") plus an "Inspect Validator Responses" link to Page 4C.
+  - Section Conclusions lists all active cra2f_questioncategories with Action dropdown (cra2f_approveraction), mandatory Conclusion Text (cra2f_conclusiontext), and Finding/MOR Reference.
+  - Final Decision captures Final Outcome (cra2f_finaloutcome), Final Model Tier (cra2f_finalmodeltier), Final Rationale, Executive Summary, Attesting Role (Validation Manager or Validation Director), Date, and Attestation checkbox.
+  - Sticky footer: "Return to Validator" (mandatory comments -> cra2f_reviewstatus=825790005; NEVER show "Return to Developer"), "Save Approval Draft", and "Attest & Complete" (validates all sections concluded + Outcome/Rationale/Summary + Attestation -> creates cra2f_attestations role=825790002 + updates cra2f_reviewstatus=825790006 & cra2f_completiondate=now). Editable ONLY when status is 825790003 and user is current assignee.
+- Documents tab (100% Dataverse storage — NO SharePoint buttons, fields, or URLs):
+  - Store files in Dataverse File column `cra2f_attachmentfile` on `cra2f_documentattachments` (EntitySet `cra2f_documentattachmentses`), auto-populating `cra2f_sharepointitemid = 'DATAVERSE'` behind the scenes.
+  - "Upload Document" modal with <input type="file">, Title (auto-filled from filename), optional Finding link: creates metadata via dataApi.createRow, then uploads binary via same-origin fetch PATCH to `${clientUrl}/api/data/v9.2/cra2f_documentattachmentses(id)/cra2f_attachmentfile` (`Content-Type: application/octet-stream`, `x-ms-file-name`, `credentials: 'include'`), with automatic Option B fallback opening `Xrm.Navigation.navigateTo({ pageType: 'entityrecord', entityName: 'cra2f_documentattachments', entityId }, { target: 2 })` if blocked.
+  - Row actions: Download (GET `.../cra2f_attachmentfile/$value` with entityrecord fallback), Attach/Replace file, and Delete. Include UUID regex normalization and "/cra2f_table(guid)" lookup writes.
+
+Output only the clean Power Apps MDA prompt for Page 4D.
+
+
+================================================================================
+SECTION 8: HUMAN ASK - PAGE 5A (ADMIN HUB, USERS & ROLES, DEPARTMENTS)
+[Attach: 5. Administration + Users/Roles/Departments mockup images]
+================================================================================
+
+Using the schema and specs I shared earlier and the attached sample images for Administration Home, Users & Roles, and Departments, generate a detailed, ready-to-paste prompt (under 50,000 characters) for Power Apps MDA Generative Pages ("Describe a page") to build Page 5A (Administration Hub, Users & Roles, and Departments).
+
+Make sure the prompt you generate includes:
+- Bound tables (4): cra2f_applicationusers, cra2f_applicationroles, cra2f_userroleassignments, cra2f_departments.
+- Top MRM header with size="large" "Administration" badge and navy sub-nav bar (white <button> pills linking to Home, My Reviews, All Reviews, Model Inventory, Administration).
+- Enforce Administrator role check from cra2f_userroleassignments (display an "Administrator Role Required" card if the resolved user is not an Administrator).
+- 3 top tabs: "Admin Home", "Users & Roles", and "Departments":
+  - Admin Home: 6-tile hub grid matching the mockup (Users & Roles, Departments -> in-page tabs; Model Types & Categories -> navigates to Page 5B; Models & Participants -> Page 3; Question Categories & Questions / Response Choices & Tier Applicability -> Page 5C).
+  - Users & Roles: 3 sub-tabs ("Application Users", "Application Roles", "User Role Assignments") with Search, Active/Inactive filter, Add/Edit modals, and 1-click Activate/Deactivate toggles. Assignment modal links User + Role with Effective From / Effective To dates and auto-formats cra2f_assignmentname as "<User> - <Role>".
+  - Departments: Search, Status filter, Add/Edit modal (Name, Code, Active switch), Activate/Deactivate toggle.
+- Include UUID regex normalization, "/cra2f_table(guid)" lookup writes, ErrorBoundary, and React 17 compatibility.
+
+Output only the clean Power Apps MDA prompt for Page 5A.
+
+
+================================================================================
+SECTION 9: HUMAN ASK - PAGE 5B (ADMIN - MODEL CONFIGURATION)
+[Attach: Model Types / Categories configuration mockup image]
+================================================================================
+
+Using the schema and specs I shared earlier and the attached sample image for Model Configuration, generate a detailed, ready-to-paste prompt (under 50,000 characters) for Power Apps MDA Generative Pages ("Describe a page") to build Page 5B (Admin — Model Configuration).
+
+Make sure the prompt you generate includes:
+- Bound tables (5): cra2f_modeltypes, cra2f_modelcategories, cra2f_models, cra2f_departments, cra2f_applicationusers.
+- Top MRM header with size="large" "Admin — Model Configuration" badge, "Admin Home" back button (navigates to Page 5A), and navy sub-nav bar (white <button> pills linking to Home, All Reviews, Model Inventory, Model Config active, Questionnaire Config -> Page 5C).
+- 3 tabs with live counts: "Model Types (X)", "Model Categories (X)", and "Models (X)".
+- Search input and Active/Inactive status filter, plus "+ Add Model Type" / "+ Add Model Category" / "Manage in Model Inventory" buttons.
+- Model Types & Categories grids show Name, Description, Usage count badge (number of cra2f_models referencing each item), Active/Inactive badge, Edit button, and Activate/Deactivate button.
+- Non-destructive guardrail: Block deactivating any Model Type or Model Category whose usage count in cra2f_models is > 0, displaying a clear error MessageBar.
+- Models tab shows a read-only overview table (Model ID, Name, Tier, Type, Category, Department, Owner, Status).
+- Include UUID regex normalization, React 17 compatibility, and ErrorBoundary.
+
+Output only the clean Power Apps MDA prompt for Page 5B.
+
+
+================================================================================
+SECTION 10: HUMAN ASK - PAGE 5C (ADMIN - QUESTIONNAIRE & TIER APPLICABILITY)
+[Attach: Questionnaire Configuration + Response Choices + Tier Applicability mockup images]
+================================================================================
+
+Using the schema and specs I shared earlier and the attached sample images for Question Categories, Questions, Response Choices, and Model Tier Applicability, generate a detailed, ready-to-paste prompt (under 50,000 characters) for Power Apps MDA Generative Pages ("Describe a page") to build Page 5C (Admin — Questionnaire & Tier Configuration).
+
+Make sure the prompt you generate includes:
+- Bound tables (5): cra2f_questioncategories, cra2f_questions, cra2f_responsechoices, cra2f_modeltierapplicability, cra2f_reviewquestions.
+- Top MRM header with size="large" "Admin — Questionnaire Config" badge, "Admin Home" back button (5A), and navy sub-nav bar (white <button> pills).
+- 4 tabs: "Categories (X)", "Questions (X)", "Response Choices (X)", and "Tier Applicability Matrix".
+- Search + Status filter, plus Category filter (on Questions/Matrix) and Question filter (on Response Choices).
+- Categories CRUD modal (Name, Display Order, Description, Active switch; block deactivation if used by questions).
+- Questions CRUD modal (Code, Category, Question Text, Guidance Text, Response Type via getChoices, Display Order, Version Number, Active From/To dates, Mandatory/Comment-on-No/Attachment-Allowed/Attachment-on-No/Finding-Allowed/Finding-on-No checkboxes, Active switch).
+  - Snapshot Protection Rule: Query cra2f_reviewquestions to count how many reviews already snapshot each source question (`_cra2f_sourcequestion_value`). Display a "X review(s)" snapshot badge and LOCK `cra2f_questioncode` and `cra2f_responsetype` in Edit mode when snapshotCount > 0 so historical reviews stay intact.
+- Response Choices CRUD modal (Parent Question lookup, Choice Label, Display Order, Active switch).
+- Tier Applicability Matrix: Grid showing every Question vs Tier 1, Tier 2, Tier 3, Tier 4 checkboxes; clicking any checkbox toggles or creates the cra2f_modeltierapplicability row ("<Code> - Tier <N>").
+- Include UUID regex normalization, "/cra2f_table(guid)" lookup writes, React 17 compatibility, and ErrorBoundary.
+
+Output only the clean Power Apps MDA prompt for Page 5C.
