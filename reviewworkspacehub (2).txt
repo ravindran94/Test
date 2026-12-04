@@ -1,0 +1,1808 @@
+import * as React from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  MessageBar,
+  MessageBarBody,
+  MessageBarTitle,
+  Select,
+  Spinner,
+  Text,
+  makeStyles,
+  mergeClasses,
+} from '@fluentui/react-components';
+import {
+  ArrowClockwiseRegular,
+  ArrowDownloadRegular,
+  ArrowLeftRegular,
+  ArrowSortRegular,
+  ArrowUndoRegular,
+  AttachRegular,
+  CheckmarkCircleRegular,
+  ClipboardCheckmarkRegular,
+  ClockRegular,
+  DocumentTextRegular,
+  ErrorCircleRegular,
+  HistoryRegular,
+  HomeRegular,
+  PeopleRegular,
+  PrintRegular,
+  ShieldCheckmarkRegular,
+  WarningRegular,
+} from '@fluentui/react-icons';
+
+const FCI_LOGO_WEBRESOURCE = '';
+
+const PAGE_IDS = {
+  homeAndMyReviews: '',
+  allReviews: '',
+  modelInventory: '',
+  assessmentPage: '',
+  validatorFindingsPage: '',
+  approvalDocsPage: '',
+};
+
+const BRAND = {
+  navy: '#003B71',
+  blue: '#005EB8',
+  lightBlue: '#EAF4FB',
+  border: '#D5E3EF',
+  text: '#1F2937',
+  muted: '#64748B',
+  success: '#107C10',
+  warning: '#D97706',
+  danger: '#C50F1F',
+  white: '#FFFFFF',
+};
+
+const REVIEW_STATUS = {
+  DRAFT: 825790000,
+  OWNER_DEV_ASSESSMENT: 825790001,
+  VALIDATOR_REVIEW: 825790002,
+  MANAGER_DIRECTOR_APPROVAL: 825790003,
+  RETURNED_TO_OWNER_DEV: 825790004,
+  RETURNED_TO_VALIDATOR: 825790005,
+  COMPLETED: 825790006,
+  CANCELLED: 825790007,
+  REOPENED: 825790008,
+} as const;
+
+const CURRENT_STAGE = {
+  OWNER_DEV_ASSESSMENT: 825790000,
+  VALIDATOR_REVIEW: 825790001,
+  MANAGER_DIRECTOR_APPROVAL: 825790002,
+  DRAFT: 825790003,
+  COMPLETED: 825790004,
+} as const;
+
+interface QueryTableOptions {
+  select?: string[];
+  filter?: string;
+  orderBy?: string;
+  pageSize?: number;
+}
+
+interface QueryTableResult {
+  rows: Record<string, any>[];
+}
+
+interface DataApi {
+  queryTable: (tableName: string, options?: QueryTableOptions) => Promise<QueryTableResult>;
+}
+
+interface PageProps {
+  dataApi?: DataApi;
+  pageInput?: {
+    recordId?: string;
+    entityName?: string;
+    data?: Record<string, unknown>;
+  };
+}
+
+interface ReviewDetail {
+  id: string;
+  reviewNumber: string;
+  reviewYear: number;
+  reviewVersion: number;
+  dueDate?: string;
+  completionDate?: string;
+  reviewStatus: number;
+  reviewStatusLabel: string;
+  currentStage: number;
+  currentStageLabel: string;
+  finalTierLabel: string;
+  finalOutcomeLabel: string;
+  finalRationale: string;
+  annualReviewSummary: string;
+  modelId: string;
+  modelName: string;
+  currentAssigneeName: string;
+  assignedValidatorName: string;
+  daysRemaining: number | null;
+  isOverdue: boolean;
+}
+
+interface ModelDetail {
+  id: string;
+  inventoryId: string;
+  name: string;
+  tierLabel: string;
+  typeName: string;
+  categoryName: string;
+  departmentName: string;
+  workstream: string;
+  description: string;
+  validationRatingLabel: string;
+  lastReviewDate?: string;
+  nextReviewDate?: string;
+  ownerName: string;
+  developerName: string;
+  analystName: string;
+  managerName: string;
+  directorName: string;
+}
+
+interface HistoryItem {
+  id: string;
+  name: string;
+  actionLabel: string;
+  actionDate?: string;
+  fromStageLabel: string;
+  toStageLabel: string;
+  performedByName: string;
+  actingRoleName: string;
+  comments: string;
+}
+
+interface AttestationItem {
+  id: string;
+  roleLabel: string;
+  userName: string;
+  attestedOn?: string;
+  isConfirmed: boolean;
+  text: string;
+}
+
+interface FindingSummary {
+  id: string;
+  number: string;
+  title: string;
+  riskLabel: string;
+  statusLabel: string;
+  ownerName: string;
+  targetDate?: string;
+}
+
+interface DocSummary {
+  id: string;
+  refName: string;
+  spId: string;
+}
+
+function normalizeGuid(val: unknown): string {
+  if (val === undefined || val === null) return '';
+  const s = String(val).trim();
+  const match = s.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+  return match ? match[0].toLowerCase() : s.replace(/[{}]/g, '').toLowerCase();
+}
+
+function getFormatted(row: Record<string, any>, field: string): string {
+  const f = row?.[`${field}@OData.Community.Display.V1.FormattedValue`];
+  if (f !== undefined && f !== null && String(f).trim() !== '') return String(f);
+  const v = row?.[field];
+  return v !== undefined && v !== null ? String(v) : '';
+}
+
+function formatDateShort(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return isNaN(d.getTime())
+    ? '—'
+    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function formatDateTime(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return isNaN(d.getTime())
+    ? '—'
+    : d.toLocaleDateString('en-GB', {
+        day: '2-digit',
+        month: 'short',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit',
+      });
+}
+
+function computeDaysRemaining(dueIso?: string): number | null {
+  if (!dueIso) return null;
+  const due = new Date(dueIso);
+  if (isNaN(due.getTime())) return null;
+  const now = new Date();
+  const startToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
+  const startDue = new Date(due.getFullYear(), due.getMonth(), due.getDate()).getTime();
+  return Math.ceil((startDue - startToday) / 86400000);
+}
+
+function escapeHtml(val: unknown): string {
+  return String(val ?? '—')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function getStatusBadgeStyle(status: number, isOverdue: boolean) {
+  if (isOverdue && status !== REVIEW_STATUS.COMPLETED && status !== REVIEW_STATUS.CANCELLED) {
+    return { bg: '#FDE7E9', color: BRAND.danger, border: '#F1AEB5' };
+  }
+  switch (status) {
+    case REVIEW_STATUS.COMPLETED:
+      return { bg: '#E6F4EA', color: BRAND.success, border: '#A7DFB2' };
+    case REVIEW_STATUS.RETURNED_TO_OWNER_DEV:
+    case REVIEW_STATUS.RETURNED_TO_VALIDATOR:
+      return { bg: '#FEF3C7', color: '#B45309', border: '#FCD34D' };
+    case REVIEW_STATUS.MANAGER_DIRECTOR_APPROVAL:
+      return { bg: '#EEF2FF', color: '#3730A3', border: '#C7D2FE' };
+    case REVIEW_STATUS.VALIDATOR_REVIEW:
+      return { bg: '#E6F7F8', color: '#0369A1', border: '#A5E1E8' };
+    case REVIEW_STATUS.OWNER_DEV_ASSESSMENT:
+      return { bg: '#E6F2FC', color: BRAND.blue, border: '#B6D8F6' };
+    default:
+      return { bg: '#F1F5F9', color: '#475569', border: '#CBD5E1' };
+  }
+}
+
+function navigateToGenPage(
+  pageId: string,
+  params?: { entityName?: string; recordId?: string; data?: Record<string, unknown> }
+) {
+  const xrm = (window as any)?.Xrm || (window as any)?.parent?.Xrm;
+  if (xrm?.Navigation?.navigateTo && pageId) {
+    xrm.Navigation.navigateTo(
+      {
+        pageType: 'generative',
+        pageId,
+        ...(params?.entityName ? { entityName: params.entityName } : {}),
+        ...(params?.recordId ? { recordId: params.recordId } : {}),
+        ...(params?.data ? { data: params.data } : {}),
+      },
+      { target: 1 }
+    ).catch((e: unknown) => console.error('Navigation error:', e));
+    return true;
+  }
+  return false;
+}
+
+const useStyles = makeStyles({
+  root: {
+    height: '100%',
+    overflowY: 'auto',
+    boxSizing: 'border-box',
+    backgroundColor: BRAND.lightBlue,
+    color: BRAND.text,
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  topHeader: {
+    backgroundColor: BRAND.white,
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: BRAND.border,
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+    position: 'sticky',
+    top: '0px',
+    zIndex: 20,
+  },
+  subNavBar: {
+    backgroundColor: BRAND.navy,
+    color: BRAND.white,
+    paddingTop: '6px',
+    paddingBottom: '6px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+  },
+  navBtn: {
+    color: BRAND.white,
+    backgroundColor: 'transparent',
+    borderWidth: '0px',
+    borderRadius: '6px',
+    paddingTop: '7px',
+    paddingBottom: '7px',
+    paddingLeft: '12px',
+    paddingRight: '12px',
+    cursor: 'pointer',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    fontSize: '13px',
+    fontWeight: 600,
+    ':hover': {
+      backgroundColor: 'rgba(255,255,255,0.14)',
+    },
+  },
+  navBtnActive: {
+    backgroundColor: BRAND.blue,
+  },
+  contentArea: {
+    paddingTop: '20px',
+    paddingBottom: '28px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+    flex: '1 1 auto',
+    maxWidth: '1600px',
+    width: '100%',
+    marginLeft: 'auto',
+    marginRight: 'auto',
+    boxSizing: 'border-box',
+  },
+  surfaceCard: {
+    backgroundColor: BRAND.white,
+    borderRadius: '8px',
+    paddingTop: '16px',
+    paddingBottom: '16px',
+    paddingLeft: '18px',
+    paddingRight: '18px',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: BRAND.border,
+    boxShadow: 'none',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '14px',
+  },
+  stepper: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(4, 1fr)',
+    gap: '10px',
+    '@media (max-width: 820px)': {
+      gridTemplateColumns: '1fr 1fr',
+    },
+  },
+  stepBox: {
+    borderRadius: '8px',
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    paddingLeft: '12px',
+    paddingRight: '12px',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    display: 'flex',
+    alignItems: 'center',
+    gap: '10px',
+  },
+  hubGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(220px, 1fr))',
+    gap: '14px',
+  },
+  hubTile: {
+    backgroundColor: '#F8FBFE',
+    borderRadius: '8px',
+    paddingTop: '18px',
+    paddingBottom: '18px',
+    paddingLeft: '16px',
+    paddingRight: '16px',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: BRAND.border,
+    cursor: 'pointer',
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    textAlign: 'center',
+    gap: '8px',
+    ':hover': {
+      borderColor: BRAND.blue,
+      backgroundColor: '#EEF6FC',
+    },
+  },
+  detailCols: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(290px, 1fr))',
+    gap: '16px',
+  },
+  kvRow: {
+    display: 'flex',
+    justifyContent: 'space-between',
+    gap: '12px',
+    paddingTop: '7px',
+    paddingBottom: '7px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#EEF4FA',
+  },
+  label: {
+    fontSize: '12px',
+    color: BRAND.muted,
+    fontWeight: 600,
+  },
+  statusPill: {
+    display: 'inline-flex',
+    alignItems: 'center',
+    paddingTop: '3px',
+    paddingBottom: '3px',
+    paddingLeft: '10px',
+    paddingRight: '10px',
+    borderRadius: '999px',
+    fontSize: '11px',
+    fontWeight: 600,
+    borderWidth: '1px',
+    borderStyle: 'solid',
+  },
+  reportTableRow: {
+    display: 'grid',
+    gridTemplateColumns: '110px 1.6fr 90px 115px 115px 105px',
+    gap: '10px',
+    paddingTop: '8px',
+    paddingBottom: '8px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#EEF4FA',
+    minWidth: '680px',
+    alignItems: 'center',
+  },
+  tableHeader: {
+    fontSize: '11px',
+    fontWeight: 700,
+    color: BRAND.muted,
+    textTransform: 'uppercase',
+    borderBottomColor: BRAND.border,
+  },
+  historyItem: {
+    display: 'grid',
+    gridTemplateColumns: '32px 1fr',
+    gap: '12px',
+    paddingBottom: '12px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#EEF4FA',
+  },
+  footer: {
+    backgroundColor: BRAND.navy,
+    color: BRAND.white,
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    fontSize: '12px',
+  },
+});
+
+class PageErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(err: Error) {
+    return { hasError: true, message: err?.message || 'Unexpected error' };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: 24 }}>
+          <MessageBar intent="error">
+            <MessageBarBody>
+              <MessageBarTitle>Error</MessageBarTitle>
+              {this.state.message}
+            </MessageBarBody>
+          </MessageBar>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function ReviewWorkspaceHubBody(props: PageProps) {
+  const { dataApi, pageInput } = props;
+  const styles = useStyles();
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [noticeMsg, setNoticeMsg] = useState('');
+  const [allReviewsList, setAllReviewsList] = useState<ReviewDetail[]>([]);
+  const [selectedReviewId, setSelectedReviewId] = useState(normalizeGuid(pageInput?.recordId));
+  const [activeSection, setActiveSection] = useState<
+    'hub' | 'modelDetails' | 'summaryReport' | 'workflowHistory'
+  >(
+    pageInput?.data?.section === 'completedSummary'
+      ? 'summaryReport'
+      : ((pageInput?.data?.section as any) || 'hub')
+  );
+  const [historyNewestFirst, setHistoryNewestFirst] = useState(true);
+
+  const [modelDetail, setModelDetail] = useState<ModelDetail | null>(null);
+  const [historyItems, setHistoryItems] = useState<HistoryItem[]>([]);
+  const [attestations, setAttestations] = useState<AttestationItem[]>([]);
+  const [findings, setFindings] = useState<FindingSummary[]>([]);
+  const [documents, setDocuments] = useState<DocSummary[]>([]);
+
+  const activeUserId = normalizeGuid(pageInput?.data?.activeUserId);
+
+  const loadData = useCallback(async () => {
+    if (!dataApi) {
+      setErrorMsg('Dataverse dataApi is not available.');
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
+    setErrorMsg('');
+    try {
+      const revRes = await dataApi.queryTable('cra2f_annualreviews', {
+        select: [
+          'cra2f_annualreviewsid',
+          'cra2f_reviewnumber',
+          'cra2f_reviewyear',
+          'cra2f_reviewversion',
+          'cra2f_duedate',
+          'cra2f_completiondate',
+          'cra2f_reviewstatus',
+          'cra2f_currentstage',
+          'cra2f_finalmodeltier',
+          'cra2f_finaloutcome',
+          'cra2f_finalrationale',
+          'cra2f_annualreviewsummary',
+          '_cra2f_modelname_value',
+          '_cra2f_currentassignee_value',
+          '_cra2f_assignedvalidator_value',
+        ],
+        filter: 'statecode eq 0 and cra2f_isactive eq true',
+        orderBy: 'cra2f_reviewnumber desc',
+        pageSize: 100,
+      });
+
+      const mappedReviews: ReviewDetail[] = (revRes.rows || []).map((r) => {
+        const statusNum = Number(r.cra2f_reviewstatus);
+        const daysRem = computeDaysRemaining(r.cra2f_duedate);
+        const isTerminal =
+          statusNum === REVIEW_STATUS.COMPLETED || statusNum === REVIEW_STATUS.CANCELLED;
+        return {
+          id: normalizeGuid(r.cra2f_annualreviewsid),
+          reviewNumber: r.cra2f_reviewnumber || 'AR-Pending',
+          reviewYear: Number(r.cra2f_reviewyear) || new Date().getFullYear(),
+          reviewVersion: Number(r.cra2f_reviewversion) || 1,
+          dueDate: r.cra2f_duedate,
+          completionDate: r.cra2f_completiondate,
+          reviewStatus: statusNum,
+          reviewStatusLabel: getFormatted(r, 'cra2f_reviewstatus') || 'Unknown',
+          currentStage: Number(r.cra2f_currentstage),
+          currentStageLabel: getFormatted(r, 'cra2f_currentstage') || 'Unknown',
+          finalTierLabel: getFormatted(r, 'cra2f_finalmodeltier') || '—',
+          finalOutcomeLabel: getFormatted(r, 'cra2f_finaloutcome') || 'Pending',
+          finalRationale: r.cra2f_finalrationale || '',
+          annualReviewSummary: r.cra2f_annualreviewsummary || '',
+          modelId: normalizeGuid(r._cra2f_modelname_value),
+          modelName: getFormatted(r, '_cra2f_modelname_value') || 'Unlinked Model',
+          currentAssigneeName: getFormatted(r, '_cra2f_currentassignee_value') || 'Unassigned',
+          assignedValidatorName: getFormatted(r, '_cra2f_assignedvalidator_value') || 'Unassigned',
+          daysRemaining: daysRem,
+          isOverdue: !isTerminal && daysRem !== null && daysRem < 0,
+        };
+      });
+
+      setAllReviewsList(mappedReviews);
+      const targetRevId =
+        selectedReviewId && mappedReviews.some((x) => x.id === selectedReviewId)
+          ? selectedReviewId
+          : mappedReviews[0]?.id || '';
+      if (targetRevId && targetRevId !== selectedReviewId) {
+        setSelectedReviewId(targetRevId);
+      }
+
+      const currentRev = mappedReviews.find((x) => x.id === targetRevId);
+      if (!currentRev) {
+        setIsLoading(false);
+        return;
+      }
+
+      const [modelRes, histRes, attRes, findRes, docRes] = await Promise.all([
+        currentRev.modelId
+          ? dataApi.queryTable('cra2f_models', {
+              select: [
+                'cra2f_modelsid',
+                'cra2f_modelinventoryid',
+                'cra2f_modelname',
+                'cra2f_modeltier',
+                '_cra2f_modeltypename_value',
+                '_cra2f_modelcategoryname_value',
+                '_cra2f_departmentname_value',
+                'cra2f_workstream',
+                'cra2f_modeldescription',
+                'cra2f_validationrating',
+                'cra2f_lastreviewdate',
+                'cra2f_nextreviewdate',
+                '_cra2f_modelownername_value',
+                '_cra2f_modeldevelopername_value',
+                '_cra2f_modelanalystname_value',
+                '_cra2f_validationmanagername_value',
+                '_cra2f_validationdirectorname_value',
+              ],
+              filter: `cra2f_modelsid eq ${currentRev.modelId}`,
+              pageSize: 1,
+            })
+          : Promise.resolve({ rows: [] }),
+        dataApi.queryTable('cra2f_workflowhistory', {
+          select: [
+            'cra2f_workflowhistoryid',
+            'cra2f_workflowhistoryname',
+            'cra2f_action',
+            'cra2f_actiondate',
+            'cra2f_fromstage',
+            'cra2f_tostage',
+            'cra2f_comments',
+            '_cra2f_performedby_value',
+            '_cra2f_actingrole_value',
+          ],
+          filter: `statecode eq 0 and _cra2f_annualreview_value eq ${currentRev.id}`,
+          orderBy: 'cra2f_actiondate desc',
+          pageSize: 100,
+        }),
+        dataApi.queryTable('cra2f_attestations', {
+          select: [
+            'cra2f_attestationsid',
+            'cra2f_attestationrole',
+            'cra2f_attestationtext',
+            'cra2f_attestedon',
+            'cra2f_isconfirmed',
+            '_cra2f_attestinguser_value',
+          ],
+          filter: `statecode eq 0 and _cra2f_annualreview_value eq ${currentRev.id}`,
+          pageSize: 50,
+        }),
+        dataApi.queryTable('cra2f_findings', {
+          select: [
+            'cra2f_findingsid',
+            'cra2f_findingnumber',
+            'cra2f_findingtitle',
+            'cra2f_riskrating',
+            'cra2f_findingstatus',
+            '_cra2f_findingowner_value',
+            'cra2f_targetdate',
+          ],
+          filter: `statecode eq 0 and _cra2f_annualreview_value eq ${currentRev.id}`,
+          pageSize: 100,
+        }),
+        dataApi.queryTable('cra2f_documentattachments', {
+          select: ['cra2f_documentattachmentsid', 'cra2f_documentreference', 'cra2f_sharepointitemid'],
+          filter: `statecode eq 0 and _cra2f_annualreview_value eq ${currentRev.id}`,
+          pageSize: 100,
+        }),
+      ]);
+
+      const mRow = modelRes.rows?.[0];
+      setModelDetail(
+        mRow
+          ? {
+              id: normalizeGuid(mRow.cra2f_modelsid),
+              inventoryId: mRow.cra2f_modelinventoryid || '—',
+              name: mRow.cra2f_modelname || currentRev.modelName,
+              tierLabel: getFormatted(mRow, 'cra2f_modeltier') || '—',
+              typeName: getFormatted(mRow, '_cra2f_modeltypename_value') || '—',
+              categoryName: getFormatted(mRow, '_cra2f_modelcategoryname_value') || '—',
+              departmentName: getFormatted(mRow, '_cra2f_departmentname_value') || '—',
+              workstream: mRow.cra2f_workstream || '—',
+              description: mRow.cra2f_modeldescription || '—',
+              validationRatingLabel: getFormatted(mRow, 'cra2f_validationrating') || 'Not Rated',
+              lastReviewDate: mRow.cra2f_lastreviewdate,
+              nextReviewDate: mRow.cra2f_nextreviewdate,
+              ownerName: getFormatted(mRow, '_cra2f_modelownername_value') || '—',
+              developerName: getFormatted(mRow, '_cra2f_modeldevelopername_value') || '—',
+              analystName: getFormatted(mRow, '_cra2f_modelanalystname_value') || '—',
+              managerName: getFormatted(mRow, '_cra2f_validationmanagername_value') || '—',
+              directorName: getFormatted(mRow, '_cra2f_validationdirectorname_value') || '—',
+            }
+          : null
+      );
+
+      setHistoryItems(
+        (histRes.rows || []).map((h) => ({
+          id: normalizeGuid(h.cra2f_workflowhistoryid),
+          name: h.cra2f_workflowhistoryname || '',
+          actionLabel: getFormatted(h, 'cra2f_action') || 'Action',
+          actionDate: h.cra2f_actiondate,
+          fromStageLabel: getFormatted(h, 'cra2f_fromstage') || '—',
+          toStageLabel: getFormatted(h, 'cra2f_tostage') || '—',
+          performedByName: getFormatted(h, '_cra2f_performedby_value') || 'System',
+          actingRoleName: getFormatted(h, '_cra2f_actingrole_value') || '—',
+          comments: h.cra2f_comments || '',
+        }))
+      );
+
+      setAttestations(
+        (attRes.rows || []).map((a) => ({
+          id: normalizeGuid(a.cra2f_attestationsid),
+          roleLabel: getFormatted(a, 'cra2f_attestationrole') || '—',
+          userName: getFormatted(a, '_cra2f_attestinguser_value') || '—',
+          attestedOn: a.cra2f_attestedon,
+          isConfirmed: Boolean(a.cra2f_isconfirmed),
+          text: a.cra2f_attestationtext || '',
+        }))
+      );
+
+      setFindings(
+        (findRes.rows || []).map((f) => ({
+          id: normalizeGuid(f.cra2f_findingsid),
+          number: f.cra2f_findingnumber || '—',
+          title: f.cra2f_findingtitle || '',
+          riskLabel: getFormatted(f, 'cra2f_riskrating') || '—',
+          statusLabel: getFormatted(f, 'cra2f_findingstatus') || '—',
+          ownerName: getFormatted(f, '_cra2f_findingowner_value') || '—',
+          targetDate: f.cra2f_targetdate,
+        }))
+      );
+
+      setDocuments(
+        (docRes.rows || []).map((d) => ({
+          id: normalizeGuid(d.cra2f_documentattachmentsid),
+          refName: d.cra2f_documentreference || 'Document',
+          spId: d.cra2f_sharepointitemid || '—',
+        }))
+      );
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to load Review Workspace.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [dataApi, selectedReviewId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const currentReview = useMemo(
+    () => allReviewsList.find((r) => r.id === selectedReviewId) || null,
+    [allReviewsList, selectedReviewId]
+  );
+
+  const stageProgress = useMemo(() => {
+    if (!currentReview) return [];
+    const st = currentReview.currentStage;
+    const status = currentReview.reviewStatus;
+    const isCompleted = status === REVIEW_STATUS.COMPLETED || st === CURRENT_STAGE.COMPLETED;
+    const isReturnedOwner = status === REVIEW_STATUS.RETURNED_TO_OWNER_DEV;
+    const isReturnedVal = status === REVIEW_STATUS.RETURNED_TO_VALIDATOR;
+
+    const stageOrder = [
+      { key: CURRENT_STAGE.OWNER_DEV_ASSESSMENT, label: '1. Owner/Developer Assessment' },
+      { key: CURRENT_STAGE.VALIDATOR_REVIEW, label: '2. Validator Review' },
+      { key: CURRENT_STAGE.MANAGER_DIRECTOR_APPROVAL, label: '3. Manager/Director Approval' },
+      { key: CURRENT_STAGE.COMPLETED, label: '4. Completed' },
+    ];
+    const rankMap: Record<number, number> = {
+      [CURRENT_STAGE.DRAFT]: -1,
+      [CURRENT_STAGE.OWNER_DEV_ASSESSMENT]: 0,
+      [CURRENT_STAGE.VALIDATOR_REVIEW]: 1,
+      [CURRENT_STAGE.MANAGER_DIRECTOR_APPROVAL]: 2,
+      [CURRENT_STAGE.COMPLETED]: 3,
+    };
+    const activeIdx = isCompleted ? 3 : (rankMap[st] ?? 0);
+
+    return stageOrder.map((s, idx) => {
+      let state: 'done' | 'active' | 'returned' | 'future' = 'future';
+      if (isCompleted || idx < activeIdx) state = 'done';
+      else if (idx === activeIdx) {
+        state = (idx === 0 && isReturnedOwner) || (idx === 1 && isReturnedVal) ? 'returned' : 'active';
+      }
+      return { ...s, state };
+    });
+  }, [currentReview]);
+
+  const sortedHistory = useMemo(() => {
+    const copy = [...historyItems];
+    if (!historyNewestFirst) copy.reverse();
+    return copy;
+  }, [historyItems, historyNewestFirst]);
+
+  const openFindingsCount = findings.filter((f) => !f.statusLabel.toLowerCase().includes('closed')).length;
+  const highRiskCount = findings.filter((f) => f.riskLabel.toLowerCase().includes('high')).length;
+
+  const openChildWorkspace = (
+    target: 'assessment' | 'validator' | 'findings' | 'approval' | 'documents'
+  ) => {
+    if (!currentReview) return;
+    setNoticeMsg('');
+    const routeMap = {
+      assessment: { id: PAGE_IDS.assessmentPage, sec: 'assessment', label: 'Page 4B' },
+      validator: { id: PAGE_IDS.validatorFindingsPage, sec: 'validator', label: 'Page 4C' },
+      findings: { id: PAGE_IDS.validatorFindingsPage, sec: 'findings', label: 'Page 4C' },
+      approval: { id: PAGE_IDS.approvalDocsPage, sec: 'approval', label: 'Page 4D' },
+      documents: { id: PAGE_IDS.approvalDocsPage, sec: 'documents', label: 'Page 4D' },
+    }[target];
+
+    if (
+      !navigateToGenPage(routeMap.id, {
+        entityName: 'cra2f_annualreviews',
+        recordId: currentReview.id,
+        data: { section: routeMap.sec, activeUserId },
+      })
+    ) {
+      setNoticeMsg(`Configure ${routeMap.label} GUID in PAGE_IDS at the top of this file.`);
+    }
+  };
+
+  const handleExportPdf = () => {
+    if (!currentReview) return;
+    const kvTable = (pairs: Array<[string, string]>) =>
+      `<table class="kv"><tbody>${pairs
+        .map(([k, v]) => `<tr><th>${escapeHtml(k)}</th><td>${escapeHtml(v)}</td></tr>`)
+        .join('')}</tbody></table>`;
+
+    const html = `<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8" />
+<title>${escapeHtml(currentReview.reviewNumber)} - Model Annual Review Summary</title>
+<style>
+  @page { size: A4; margin: 14mm; }
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+    box-sizing: border-box;
+  }
+  body {
+    font-family: "Segoe UI", Arial, sans-serif;
+    color: #1F2937;
+    font-size: 11px;
+    line-height: 1.45;
+    margin: 0;
+    background: #FFFFFF;
+  }
+  .header {
+    background-color: #003B71 !important;
+    box-shadow: inset 0 0 0 1000px #003B71;
+    color: #FFFFFF !important;
+    padding: 14px 18px;
+    border-radius: 6px;
+    margin-bottom: 14px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+  }
+  .header h1 { margin: 0; font-size: 16px; color: #FFFFFF; }
+  .header p { margin: 2px 0 0 0; font-size: 11px; color: #E2E8F0; }
+  .sec {
+    border: 1px solid #D5E3EF;
+    border-radius: 6px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+    break-inside: avoid;
+  }
+  .sec h2 {
+    margin: 0 0 8px 0;
+    font-size: 13px;
+    color: #003B71;
+    border-bottom: 1px solid #D5E3EF;
+    padding-bottom: 4px;
+  }
+  .two { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  table { width: 100%; border-collapse: collapse; margin-top: 4px; }
+  table.kv th {
+    text-align: left;
+    color: #64748B;
+    width: 42%;
+    padding: 4px 6px;
+    border-bottom: 1px solid #EEF4FA;
+    font-weight: 600;
+  }
+  table.kv td { padding: 4px 6px; border-bottom: 1px solid #EEF4FA; font-weight: 600; }
+  table.grid th {
+    background-color: #EAF4FB !important;
+    box-shadow: inset 0 0 0 1000px #EAF4FB;
+    color: #003B71;
+    text-align: left;
+    padding: 6px;
+    border-bottom: 1px solid #D5E3EF;
+    font-size: 10px;
+    text-transform: uppercase;
+  }
+  table.grid td { padding: 6px; border-bottom: 1px solid #EEF4FA; vertical-align: top; }
+  .note {
+    background-color: #F8FBFE !important;
+    box-shadow: inset 0 0 0 1000px #F8FBFE;
+    padding: 8px;
+    border-radius: 4px;
+    border: 1px solid #D5E3EF;
+    margin-top: 6px;
+  }
+  .footer { font-size: 10px; color: #64748B; text-align: center; margin-top: 14px; }
+</style>
+</head>
+<body>
+  <div class="header">
+    <div>
+      <h1>MRM - Model Annual Review Management System</h1>
+      <p>Annual Review &amp; Model Summary Dossier • ${escapeHtml(currentReview.reviewNumber)} — ${escapeHtml(currentReview.modelName)}</p>
+    </div>
+    <div style="text-align:right; color:#FFFFFF;">
+      <div><strong>Status:</strong> ${escapeHtml(currentReview.reviewStatusLabel)}</div>
+      <div>Generated: ${escapeHtml(formatDateTime(new Date().toISOString()))}</div>
+    </div>
+  </div>
+  <div class="two">
+    <div class="sec">
+      <h2>1. Annual Review Identification</h2>
+      ${kvTable([
+        ['Review Number', currentReview.reviewNumber],
+        ['Review Year / Version', `${currentReview.reviewYear} (v${currentReview.reviewVersion})`],
+        ['Current Stage', currentReview.currentStageLabel],
+        ['Review Status', currentReview.reviewStatusLabel],
+        ['Due Date', formatDateShort(currentReview.dueDate)],
+        ['Completion Date', formatDateShort(currentReview.completionDate)],
+        ['Current Assignee', currentReview.currentAssigneeName],
+        ['Assigned Validator', currentReview.assignedValidatorName],
+        ['Final Model Tier', currentReview.finalTierLabel],
+        ['Final Outcome', currentReview.finalOutcomeLabel],
+      ])}
+    </div>
+    <div class="sec">
+      <h2>2. Model Identification &amp; Governance</h2>
+      ${kvTable([
+        ['Model Name', modelDetail?.name || currentReview.modelName],
+        ['Model Inventory ID', modelDetail?.inventoryId || '—'],
+        ['Model Tier', modelDetail?.tierLabel || '—'],
+        ['Model Type', modelDetail?.typeName || '—'],
+        ['Model Category', modelDetail?.categoryName || '—'],
+        ['Department', modelDetail?.departmentName || '—'],
+        ['Workstream', modelDetail?.workstream || '—'],
+        ['Validation Rating', modelDetail?.validationRatingLabel || '—'],
+        ['Last / Next Review', `${formatDateShort(modelDetail?.lastReviewDate)} / ${formatDateShort(modelDetail?.nextReviewDate)}`],
+      ])}
+    </div>
+  </div>
+  <div class="sec">
+    <h2>3. Model Participants &amp; Narrative</h2>
+    ${kvTable([
+      ['Model Owner', modelDetail?.ownerName || '—'],
+      ['Model Developer', modelDetail?.developerName || '—'],
+      ['Model Analyst', modelDetail?.analystName || '—'],
+      ['Validation Manager', modelDetail?.managerName || '—'],
+      ['Validation Director', modelDetail?.directorName || '—'],
+    ])}
+    <div class="note"><strong>Model Description:</strong> ${escapeHtml(modelDetail?.description || '—')}</div>
+    <div class="note"><strong>Final Rationale:</strong> ${escapeHtml(currentReview.finalRationale || 'Not finalized')}</div>
+    <div class="note"><strong>Executive Summary:</strong> ${escapeHtml(currentReview.annualReviewSummary || 'Not finalized')}</div>
+  </div>
+  <div class="sec">
+    <h2>4. Findings Register (${findings.length})</h2>
+    ${
+      findings.length === 0
+        ? '<p>No findings recorded.</p>'
+        : `<table class="grid"><thead><tr><th>Finding #</th><th>Title</th><th>Risk</th><th>Owner</th><th>Target Date</th><th>Status</th></tr></thead><tbody>${findings
+            .map(
+              (f) =>
+                `<tr><td>${escapeHtml(f.number)}</td><td>${escapeHtml(f.title)}</td><td>${escapeHtml(f.riskLabel)}</td><td>${escapeHtml(f.ownerName)}</td><td>${escapeHtml(formatDateShort(f.targetDate))}</td><td>${escapeHtml(f.statusLabel)}</td></tr>`
+            )
+            .join('')}</tbody></table>`
+    }
+  </div>
+  <div class="two">
+    <div class="sec">
+      <h2>5. Document Attachments (${documents.length})</h2>
+      ${
+        documents.length === 0
+          ? '<p>No linked documents.</p>'
+          : `<table class="grid"><thead><tr><th>Document Reference</th><th>Source / Ref</th></tr></thead><tbody>${documents
+              .map((d) => `<tr><td>${escapeHtml(d.refName)}</td><td>${escapeHtml(d.spId)}</td></tr>`)
+              .join('')}</tbody></table>`
+      }
+    </div>
+    <div class="sec">
+      <h2>6. Attestations (${attestations.length})</h2>
+      ${
+        attestations.length === 0
+          ? '<p>No attestations recorded.</p>'
+          : `<table class="grid"><thead><tr><th>Role</th><th>User</th><th>Date</th><th>Status</th></tr></thead><tbody>${attestations
+              .map(
+                (a) =>
+                  `<tr><td>${escapeHtml(a.roleLabel)}</td><td>${escapeHtml(a.userName)}</td><td>${escapeHtml(formatDateShort(a.attestedOn))}</td><td>${a.isConfirmed ? 'Confirmed' : 'Pending'}</td></tr>`
+              )
+              .join('')}</tbody></table>`
+      }
+    </div>
+  </div>
+  <div class="sec">
+    <h2>7. Workflow Audit History (${sortedHistory.length})</h2>
+    ${
+      sortedHistory.length === 0
+        ? '<p>No workflow events recorded.</p>'
+        : `<table class="grid"><thead><tr><th>Date</th><th>Action</th><th>Performed By</th><th>Transition</th><th>Comments</th></tr></thead><tbody>${sortedHistory
+            .map(
+              (h) =>
+                `<tr><td>${escapeHtml(formatDateTime(h.actionDate))}</td><td>${escapeHtml(h.actionLabel)}</td><td>${escapeHtml(h.performedByName)}</td><td>${escapeHtml(h.fromStageLabel)} → ${escapeHtml(h.toStageLabel)}</td><td>${escapeHtml(h.comments)}</td></tr>`
+            )
+            .join('')}</tbody></table>`
+    }
+  </div>
+  <div class="footer">© ${new Date().getFullYear()} First Citizens India | Model Risk Management</div>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank', 'width=1024,height=800');
+    if (win) {
+      win.document.open();
+      win.document.write(html);
+      win.document.close();
+      win.focus();
+      setTimeout(() => {
+        win.print();
+      }, 350);
+    } else {
+      const blob = new Blob([html], { type: 'text/html;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `${currentReview.reviewNumber}_Review_Model_Summary.html`;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(url);
+      setNoticeMsg(
+        'Popup blocked — downloaded the formatted report file. Open it in Edge/Chrome and press Ctrl+P → Save as PDF.'
+      );
+    }
+  };
+
+  return (
+    <div className={styles.root}>
+      <header className={styles.topHeader}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          {FCI_LOGO_WEBRESOURCE && (
+            <img src={FCI_LOGO_WEBRESOURCE} alt="MRM Logo" style={{ height: 32, objectFit: 'contain' }} />
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
+              MRM - Model Annual Review Management System
+            </Text>
+            <Badge appearance="filled" color="brand" size="large">
+              Review Workspace
+            </Badge>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <Text size={200} style={{ color: BRAND.muted }}>
+            Review:
+          </Text>
+          <Select
+            aria-label="Select Annual Review"
+            value={selectedReviewId}
+            onChange={(_, d) => {
+              setSelectedReviewId(d.value);
+              setActiveSection('hub');
+            }}
+            size="small"
+          >
+            {allReviewsList.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.reviewNumber} — {r.modelName}
+              </option>
+            ))}
+          </Select>
+          <Button
+            size="small"
+            appearance="secondary"
+            icon={<ArrowLeftRegular />}
+            onClick={() => {
+              if (
+                !navigateToGenPage(PAGE_IDS.homeAndMyReviews, {
+                  data: { screen: 'myReviews', activeUserId },
+                })
+              ) {
+                setNoticeMsg('Configure PAGE_IDS.homeAndMyReviews.');
+              }
+            }}
+          >
+            Back
+          </Button>
+          <Button size="small" appearance="subtle" icon={<ArrowClockwiseRegular />} onClick={loadData}>
+            Refresh
+          </Button>
+        </div>
+      </header>
+
+      <nav className={styles.subNavBar}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className={mergeClasses(styles.navBtn, activeSection === 'hub' && styles.navBtnActive)}
+            onClick={() => setActiveSection('hub')}
+          >
+            <HomeRegular /> Review Overview
+          </button>
+          <button
+            type="button"
+            className={mergeClasses(styles.navBtn, activeSection === 'modelDetails' && styles.navBtnActive)}
+            onClick={() => setActiveSection('modelDetails')}
+          >
+            <ShieldCheckmarkRegular /> Model Details
+          </button>
+          <button type="button" className={styles.navBtn} onClick={() => openChildWorkspace('assessment')}>
+            <DocumentTextRegular /> Owner/Dev Assessment
+          </button>
+          <button type="button" className={styles.navBtn} onClick={() => openChildWorkspace('validator')}>
+            <ClipboardCheckmarkRegular /> Validator Review
+          </button>
+          <button type="button" className={styles.navBtn} onClick={() => openChildWorkspace('findings')}>
+            <WarningRegular /> Findings ({findings.length})
+          </button>
+          <button type="button" className={styles.navBtn} onClick={() => openChildWorkspace('documents')}>
+            <AttachRegular /> Documents ({documents.length})
+          </button>
+          <button type="button" className={styles.navBtn} onClick={() => openChildWorkspace('approval')}>
+            <CheckmarkCircleRegular /> Approval
+          </button>
+          <button
+            type="button"
+            className={mergeClasses(styles.navBtn, activeSection === 'summaryReport' && styles.navBtnActive)}
+            onClick={() => setActiveSection('summaryReport')}
+          >
+            <PrintRegular /> Review & Model Summary
+          </button>
+          <button
+            type="button"
+            className={mergeClasses(
+              styles.navBtn,
+              activeSection === 'workflowHistory' && styles.navBtnActive
+            )}
+            onClick={() => setActiveSection('workflowHistory')}
+          >
+            <HistoryRegular /> Workflow History
+          </button>
+        </div>
+      </nav>
+
+      <main className={styles.contentArea}>
+        {errorMsg && (
+          <MessageBar intent="error">
+            <MessageBarBody>
+              <MessageBarTitle>Error</MessageBarTitle>
+              {errorMsg}
+            </MessageBarBody>
+          </MessageBar>
+        )}
+        {noticeMsg && (
+          <MessageBar intent="info">
+            <MessageBarBody>{noticeMsg}</MessageBarBody>
+          </MessageBar>
+        )}
+
+        {isLoading ? (
+          <div style={{ padding: 64, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12 }}>
+            <Spinner size="medium" />
+            <Text>Loading Review Workspace...</Text>
+          </div>
+        ) : !currentReview ? (
+          <Card className={styles.surfaceCard}>
+            <Text>No Annual Review records found.</Text>
+          </Card>
+        ) : (
+          <>
+            <Card className={styles.surfaceCard}>
+              <div
+                style={{
+                  display: 'flex',
+                  flexWrap: 'wrap',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  gap: 12,
+                }}
+              >
+                <div>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+                    <Text size={600} weight="bold" style={{ color: BRAND.navy }}>
+                      {currentReview.reviewNumber}
+                    </Text>
+                    <Text size={400} weight="semibold">
+                      — {currentReview.modelName}
+                    </Text>
+                    {(() => {
+                      const badge = getStatusBadgeStyle(currentReview.reviewStatus, currentReview.isOverdue);
+                      return (
+                        <span
+                          className={styles.statusPill}
+                          style={{
+                            backgroundColor: badge.bg,
+                            color: badge.color,
+                            borderColor: badge.border,
+                          }}
+                        >
+                          {currentReview.isOverdue
+                            ? `${currentReview.reviewStatusLabel} (Overdue)`
+                            : currentReview.reviewStatusLabel}
+                        </span>
+                      );
+                    })()}
+                  </div>
+                  <Text size={200} style={{ color: BRAND.muted }}>
+                    Year {currentReview.reviewYear} • Version {currentReview.reviewVersion} •{' '}
+                    {modelDetail?.tierLabel || '—'} • {modelDetail?.categoryName || '—'} • Assignee:{' '}
+                    <strong>{currentReview.currentAssigneeName}</strong> • Due:{' '}
+                    <strong>{formatDateShort(currentReview.dueDate)}</strong>
+                  </Text>
+                </div>
+
+                <Button appearance="primary" icon={<ArrowDownloadRegular />} onClick={handleExportPdf}>
+                  Export as PDF
+                </Button>
+              </div>
+
+              <div className={styles.stepper}>
+                {stageProgress.map((st) => {
+                  const cfg =
+                    st.state === 'done'
+                      ? { bg: '#E6F4EA', border: '#A7DFB2', color: BRAND.success, icon: <CheckmarkCircleRegular /> }
+                      : st.state === 'returned'
+                      ? { bg: '#FEF3C7', border: '#FCD34D', color: BRAND.warning, icon: <ArrowUndoRegular /> }
+                      : st.state === 'active'
+                      ? { bg: '#E6F2FC', border: BRAND.blue, color: BRAND.blue, icon: <ClockRegular /> }
+                      : { bg: '#F8FAFC', border: '#CBD5E1', color: BRAND.muted, icon: <ClockRegular /> };
+                  return (
+                    <div
+                      key={st.key}
+                      className={styles.stepBox}
+                      style={{ backgroundColor: cfg.bg, borderColor: cfg.border, color: cfg.color }}
+                    >
+                      <span style={{ fontSize: 18, display: 'flex' }}>{cfg.icon}</span>
+                      <Text size={200} weight="semibold" style={{ color: cfg.color }}>
+                        {st.label}
+                      </Text>
+                    </div>
+                  );
+                })}
+              </div>
+            </Card>
+
+            {activeSection === 'hub' && (
+              <Card className={styles.surfaceCard}>
+                <Text size={400} weight="bold" style={{ color: BRAND.navy }}>
+                  Workspace Sections
+                </Text>
+                <div className={styles.hubGrid}>
+                  <div className={styles.hubTile} onClick={() => setActiveSection('modelDetails')}>
+                    <ShieldCheckmarkRegular style={{ fontSize: 28, color: BRAND.blue }} />
+                    <Text weight="semibold">Model Details</Text>
+                    <Text size={200} style={{ color: BRAND.muted }}>
+                      {modelDetail?.inventoryId || 'Metadata'} • Participants
+                    </Text>
+                  </div>
+                  <div className={styles.hubTile} onClick={() => openChildWorkspace('assessment')}>
+                    <DocumentTextRegular style={{ fontSize: 28, color: BRAND.blue }} />
+                    <Text weight="semibold">Owner/Developer Assessment</Text>
+                    <Text size={200} style={{ color: BRAND.muted }}>
+                      First-line questionnaire & comments
+                    </Text>
+                  </div>
+                  <div className={styles.hubTile} onClick={() => openChildWorkspace('validator')}>
+                    <ClipboardCheckmarkRegular style={{ fontSize: 28, color: BRAND.blue }} />
+                    <Text weight="semibold">Validator Review</Text>
+                    <Text size={200} style={{ color: BRAND.muted }}>
+                      Independent comparison & rationale
+                    </Text>
+                  </div>
+                  <div className={styles.hubTile} onClick={() => openChildWorkspace('findings')}>
+                    <WarningRegular
+                      style={{ fontSize: 28, color: openFindingsCount > 0 ? BRAND.warning : BRAND.blue }}
+                    />
+                    <Text weight="semibold">Findings ({findings.length})</Text>
+                    <Text size={200} style={{ color: BRAND.muted }}>
+                      {openFindingsCount} Open • {highRiskCount} High Risk
+                    </Text>
+                  </div>
+                  <div className={styles.hubTile} onClick={() => openChildWorkspace('documents')}>
+                    <AttachRegular style={{ fontSize: 28, color: BRAND.blue }} />
+                    <Text weight="semibold">Document Attachments ({documents.length})</Text>
+                    <Text size={200} style={{ color: BRAND.muted }}>
+                      Dataverse file attachments
+                    </Text>
+                  </div>
+                  <div className={styles.hubTile} onClick={() => openChildWorkspace('approval')}>
+                    <CheckmarkCircleRegular style={{ fontSize: 28, color: BRAND.blue }} />
+                    <Text weight="semibold">Manager/Director Approval</Text>
+                    <Text size={200} style={{ color: BRAND.muted }}>
+                      Section conclusions & attestation
+                    </Text>
+                  </div>
+                  <div className={styles.hubTile} onClick={() => setActiveSection('summaryReport')}>
+                    <PrintRegular style={{ fontSize: 28, color: BRAND.success }} />
+                    <Text weight="semibold">Review & Model Summary</Text>
+                    <Text size={200} style={{ color: BRAND.muted }}>
+                      Complete dossier & Export as PDF
+                    </Text>
+                  </div>
+                  <div className={styles.hubTile} onClick={() => setActiveSection('workflowHistory')}>
+                    <HistoryRegular style={{ fontSize: 28, color: BRAND.navy }} />
+                    <Text weight="semibold">Workflow History ({historyItems.length})</Text>
+                    <Text size={200} style={{ color: BRAND.muted }}>
+                      Full read-only audit trail
+                    </Text>
+                  </div>
+                </div>
+              </Card>
+            )}
+
+            {activeSection === 'modelDetails' && (
+              <div className={styles.detailCols}>
+                <Card className={styles.surfaceCard}>
+                  <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
+                    Model Identification
+                  </Text>
+                  {[
+                    ['Model Name', modelDetail?.name || currentReview.modelName],
+                    ['Model ID', modelDetail?.inventoryId || '—'],
+                    ['Model Tier', modelDetail?.tierLabel || '—'],
+                    ['Model Type', modelDetail?.typeName || '—'],
+                    ['Model Category', modelDetail?.categoryName || '—'],
+                    ['Department', modelDetail?.departmentName || '—'],
+                    ['Workstream', modelDetail?.workstream || '—'],
+                    ['Validation Rating', modelDetail?.validationRatingLabel || '—'],
+                  ].map(([k, v]) => (
+                    <div key={k} className={styles.kvRow}>
+                      <span className={styles.label}>{k}</span>
+                      <Text size={200} weight="semibold">
+                        {v}
+                      </Text>
+                    </div>
+                  ))}
+                  <div>
+                    <span className={styles.label}>Description</span>
+                    <Text size={200} style={{ display: 'block', marginTop: 4 }}>
+                      {modelDetail?.description || '—'}
+                    </Text>
+                  </div>
+                </Card>
+
+                <Card className={styles.surfaceCard}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                    <PeopleRegular style={{ color: BRAND.navy }} />
+                    <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
+                      Model Participants
+                    </Text>
+                  </div>
+                  {[
+                    ['Model Owner', modelDetail?.ownerName || '—'],
+                    ['Model Developer', modelDetail?.developerName || '—'],
+                    ['Model Analyst', modelDetail?.analystName || '—'],
+                    ['Validation Manager', modelDetail?.managerName || '—'],
+                    ['Validation Director', modelDetail?.directorName || '—'],
+                  ].map(([role, name]) => (
+                    <div key={role} className={styles.kvRow}>
+                      <span className={styles.label}>{role}</span>
+                      <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                        <Avatar name={name} size={22} color="brand" />
+                        <Text size={200} weight="semibold">
+                          {name}
+                        </Text>
+                      </div>
+                    </div>
+                  ))}
+                </Card>
+
+                <Card className={styles.surfaceCard}>
+                  <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
+                    Review Context
+                  </Text>
+                  {[
+                    ['Review Number', currentReview.reviewNumber],
+                    ['Review Year', String(currentReview.reviewYear)],
+                    ['Due Date', formatDateShort(currentReview.dueDate)],
+                    ['Prior Review Date', formatDateShort(modelDetail?.lastReviewDate)],
+                    ['Current Stage', currentReview.currentStageLabel],
+                    ['Current Assignee', currentReview.currentAssigneeName],
+                    ['Assigned Validator', currentReview.assignedValidatorName],
+                    ['Open Findings', String(openFindingsCount)],
+                    ['Linked Documents', String(documents.length)],
+                  ].map(([k, v]) => (
+                    <div key={k} className={styles.kvRow}>
+                      <span className={styles.label}>{k}</span>
+                      <Text size={200} weight="semibold">
+                        {v}
+                      </Text>
+                    </div>
+                  ))}
+                </Card>
+              </div>
+            )}
+
+            {activeSection === 'summaryReport' && (
+              <>
+                <Card className={styles.surfaceCard}>
+                  <div>
+                    <Text size={500} weight="bold" style={{ color: BRAND.navy, display: 'block' }}>
+                      Complete Review & Model Summary Dossier
+                    </Text>
+                    <Text size={200} style={{ color: BRAND.muted }}>
+                      Consolidated view of Model metadata, Participants, Annual Review outcome, Findings, Documents, Attestations, and Audit History
+                    </Text>
+                  </div>
+
+                  {currentReview.reviewStatus === REVIEW_STATUS.COMPLETED && (
+                    <MessageBar intent="success">
+                      <MessageBarBody>
+                        <MessageBarTitle>Review Completed</MessageBarTitle>
+                        Completed on {formatDateShort(currentReview.completionDate)} • Final Outcome:{' '}
+                        <strong>{currentReview.finalOutcomeLabel}</strong>
+                      </MessageBarBody>
+                    </MessageBar>
+                  )}
+
+                  <div className={styles.detailCols}>
+                    <div>
+                      <Text
+                        weight="bold"
+                        size={300}
+                        style={{ color: BRAND.navy, display: 'block', marginBottom: 6 }}
+                      >
+                        Annual Review Details
+                      </Text>
+                      {[
+                        ['Review Number', currentReview.reviewNumber],
+                        ['Year / Version', `${currentReview.reviewYear} (v${currentReview.reviewVersion})`],
+                        ['Current Stage', currentReview.currentStageLabel],
+                        ['Review Status', currentReview.reviewStatusLabel],
+                        ['Due Date', formatDateShort(currentReview.dueDate)],
+                        ['Completion Date', formatDateShort(currentReview.completionDate)],
+                        ['Current Assignee', currentReview.currentAssigneeName],
+                        ['Assigned Validator', currentReview.assignedValidatorName],
+                        ['Final Model Tier', currentReview.finalTierLabel],
+                        ['Final Outcome', currentReview.finalOutcomeLabel],
+                      ].map(([k, v]) => (
+                        <div key={k} className={styles.kvRow}>
+                          <span className={styles.label}>{k}</span>
+                          <Text size={200} weight="semibold">
+                            {v}
+                          </Text>
+                        </div>
+                      ))}
+                    </div>
+
+                    <div>
+                      <Text
+                        weight="bold"
+                        size={300}
+                        style={{ color: BRAND.navy, display: 'block', marginBottom: 6 }}
+                      >
+                        Model Details & Participants
+                      </Text>
+                      {[
+                        ['Model Name', modelDetail?.name || currentReview.modelName],
+                        ['Model Inventory ID', modelDetail?.inventoryId || '—'],
+                        ['Model Tier', modelDetail?.tierLabel || '—'],
+                        [
+                          'Type / Category',
+                          `${modelDetail?.typeName || '—'} / ${modelDetail?.categoryName || '—'}`,
+                        ],
+                        [
+                          'Department / Workstream',
+                          `${modelDetail?.departmentName || '—'} / ${modelDetail?.workstream || '—'}`,
+                        ],
+                        ['Validation Rating', modelDetail?.validationRatingLabel || '—'],
+                        [
+                          'Last / Next Review',
+                          `${formatDateShort(modelDetail?.lastReviewDate)} / ${formatDateShort(
+                            modelDetail?.nextReviewDate
+                          )}`,
+                        ],
+                        [
+                          'Model Owner / Developer',
+                          `${modelDetail?.ownerName || '—'} / ${modelDetail?.developerName || '—'}`,
+                        ],
+                        ['Model Analyst', modelDetail?.analystName || '—'],
+                        [
+                          'Validation Mgr / Dir',
+                          `${modelDetail?.managerName || '—'} / ${modelDetail?.directorName || '—'}`,
+                        ],
+                      ].map(([k, v]) => (
+                        <div key={k} className={styles.kvRow}>
+                          <span className={styles.label}>{k}</span>
+                          <Text size={200} weight="semibold">
+                            {v}
+                          </Text>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className={styles.detailCols}>
+                    <div
+                      style={{
+                        backgroundColor: '#F8FBFE',
+                        padding: 12,
+                        borderRadius: 6,
+                        borderWidth: '1px',
+                        borderStyle: 'solid',
+                        borderColor: BRAND.border,
+                      }}
+                    >
+                      <span className={styles.label}>Model Description</span>
+                      <Text size={200} style={{ display: 'block', marginTop: 4 }}>
+                        {modelDetail?.description || '—'}
+                      </Text>
+                    </div>
+                    <div
+                      style={{
+                        backgroundColor: '#F8FBFE',
+                        padding: 12,
+                        borderRadius: 6,
+                        borderWidth: '1px',
+                        borderStyle: 'solid',
+                        borderColor: BRAND.border,
+                      }}
+                    >
+                      <span className={styles.label}>Final Rationale</span>
+                      <Text size={200} style={{ display: 'block', marginTop: 4 }}>
+                        {currentReview.finalRationale || 'Not yet finalized.'}
+                      </Text>
+                    </div>
+                    <div
+                      style={{
+                        backgroundColor: '#F8FBFE',
+                        padding: 12,
+                        borderRadius: 6,
+                        borderWidth: '1px',
+                        borderStyle: 'solid',
+                        borderColor: BRAND.border,
+                      }}
+                    >
+                      <span className={styles.label}>Executive Summary</span>
+                      <Text size={200} style={{ display: 'block', marginTop: 4 }}>
+                        {currentReview.annualReviewSummary || 'Not yet finalized.'}
+                      </Text>
+                    </div>
+                  </div>
+                </Card>
+
+                <Card className={styles.surfaceCard}>
+                  <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
+                    Findings ({findings.length})
+                  </Text>
+                  {findings.length === 0 ? (
+                    <Text size={200} style={{ color: BRAND.muted }}>
+                      No findings recorded.
+                    </Text>
+                  ) : (
+                    <div style={{ overflowX: 'auto' }}>
+                      <div className={mergeClasses(styles.reportTableRow, styles.tableHeader)}>
+                        <span>Finding #</span>
+                        <span>Title</span>
+                        <span>Risk</span>
+                        <span>Owner</span>
+                        <span>Target Date</span>
+                        <span>Status</span>
+                      </div>
+                      {findings.map((f) => (
+                        <div key={f.id} className={styles.reportTableRow}>
+                          <Text weight="semibold" style={{ color: BRAND.blue }}>
+                            {f.number}
+                          </Text>
+                          <Text size={200}>{f.title}</Text>
+                          <Badge
+                            appearance="tint"
+                            color={f.riskLabel.toLowerCase().includes('high') ? 'danger' : 'warning'}
+                          >
+                            {f.riskLabel}
+                          </Badge>
+                          <Text size={200}>{f.ownerName}</Text>
+                          <Text size={200}>{formatDateShort(f.targetDate)}</Text>
+                          <Badge
+                            appearance="tint"
+                            color={f.statusLabel.toLowerCase().includes('closed') ? 'success' : 'warning'}
+                          >
+                            {f.statusLabel}
+                          </Badge>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </Card>
+
+                <div className={styles.detailCols}>
+                  <Card className={styles.surfaceCard}>
+                    <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
+                      Document Attachments ({documents.length})
+                    </Text>
+                    {documents.length === 0 ? (
+                      <Text size={200} style={{ color: BRAND.muted }}>
+                        No linked documents.
+                      </Text>
+                    ) : (
+                      documents.map((d) => (
+                        <div key={d.id} className={styles.kvRow}>
+                          <Text size={200} weight="semibold">
+                            {d.refName}
+                          </Text>
+                          <Badge appearance="outline" color="informative">
+                            {d.spId}
+                          </Badge>
+                        </div>
+                      ))
+                    )}
+                  </Card>
+
+                  <Card className={styles.surfaceCard}>
+                    <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
+                      Attestations ({attestations.length})
+                    </Text>
+                    {attestations.length === 0 ? (
+                      <Text size={200} style={{ color: BRAND.muted }}>
+                        No attestations recorded.
+                      </Text>
+                    ) : (
+                      attestations.map((a) => (
+                        <div key={a.id} className={styles.kvRow}>
+                          <div>
+                            <Text size={200} weight="semibold">
+                              {a.roleLabel} — {a.userName}
+                            </Text>
+                            <Text size={100} style={{ color: BRAND.muted, display: 'block' }}>
+                              {a.text}
+                            </Text>
+                          </div>
+                          <Badge appearance="tint" color={a.isConfirmed ? 'success' : 'warning'}>
+                            {a.isConfirmed ? formatDateShort(a.attestedOn) : 'Pending'}
+                          </Badge>
+                        </div>
+                      ))
+                    )}
+                  </Card>
+                </div>
+
+                <Card className={styles.surfaceCard}>
+                  <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
+                    Workflow Audit History ({sortedHistory.length})
+                  </Text>
+                  {sortedHistory.length === 0 ? (
+                    <Text size={200} style={{ color: BRAND.muted }}>
+                      No workflow events recorded.
+                    </Text>
+                  ) : (
+                    sortedHistory.map((h) => (
+                      <div key={h.id} className={styles.kvRow}>
+                        <div>
+                          <Text size={200} weight="semibold">
+                            {h.actionLabel} — {h.performedByName}
+                          </Text>
+                          <Text size={100} style={{ color: BRAND.muted, display: 'block' }}>
+                            {h.fromStageLabel} → {h.toStageLabel}
+                            {h.comments ? ` • ${h.comments}` : ''}
+                          </Text>
+                        </div>
+                        <Text size={200} style={{ color: BRAND.muted, whiteSpace: 'nowrap' }}>
+                          {formatDateTime(h.actionDate)}
+                        </Text>
+                      </div>
+                    ))
+                  )}
+                </Card>
+              </>
+            )}
+
+            {activeSection === 'workflowHistory' && (
+              <Card className={styles.surfaceCard}>
+                <div
+                  style={{
+                    display: 'flex',
+                    justifyContent: 'space-between',
+                    alignItems: 'center',
+                    flexWrap: 'wrap',
+                    gap: 10,
+                  }}
+                >
+                  <Text size={400} weight="bold" style={{ color: BRAND.navy }}>
+                    Workflow Audit History ({sortedHistory.length})
+                  </Text>
+                  <Button
+                    size="small"
+                    appearance="secondary"
+                    icon={<ArrowSortRegular />}
+                    onClick={() => setHistoryNewestFirst(!historyNewestFirst)}
+                  >
+                    {historyNewestFirst ? 'Newest First' : 'Oldest First'}
+                  </Button>
+                </div>
+
+                {sortedHistory.length === 0 ? (
+                  <Text style={{ color: BRAND.muted }}>No workflow history events recorded.</Text>
+                ) : (
+                  sortedHistory.map((h) => {
+                    const lower = h.actionLabel.toLowerCase();
+                    const isReturn = lower.includes('return') || lower.includes('cancel');
+                    const isApprove =
+                      lower.includes('approv') || lower.includes('complet') || lower.includes('attest');
+                    return (
+                      <div key={h.id} className={styles.historyItem}>
+                        <div
+                          style={{
+                            width: 28,
+                            height: 28,
+                            borderRadius: '50%',
+                            display: 'flex',
+                            alignItems: 'center',
+                            justifyContent: 'center',
+                            backgroundColor: isReturn ? '#FEF3C7' : isApprove ? '#E6F4EA' : '#E6F2FC',
+                            color: isReturn ? BRAND.warning : isApprove ? BRAND.success : BRAND.blue,
+                          }}
+                        >
+                          {isReturn ? (
+                            <ErrorCircleRegular />
+                          ) : isApprove ? (
+                            <CheckmarkCircleRegular />
+                          ) : (
+                            <HistoryRegular />
+                          )}
+                        </div>
+                        <div>
+                          <div style={{ display: 'flex', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                            <Text weight="semibold" size={300} style={{ color: BRAND.navy }}>
+                              {h.actionLabel} — {h.performedByName}
+                            </Text>
+                            <Text size={200} style={{ color: BRAND.muted }}>
+                              {formatDateTime(h.actionDate)}
+                            </Text>
+                          </div>
+                          <Text size={200} style={{ color: BRAND.muted }}>
+                            {h.actingRoleName !== '—' ? `Role: ${h.actingRoleName} • ` : ''}
+                            {h.fromStageLabel !== '—' || h.toStageLabel !== '—'
+                              ? `${h.fromStageLabel} → ${h.toStageLabel}`
+                              : h.name}
+                          </Text>
+                          {h.comments && (
+                            <Text size={200} style={{ display: 'block', marginTop: 4 }}>
+                              {h.comments}
+                            </Text>
+                          )}
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </Card>
+            )}
+          </>
+        )}
+      </main>
+
+      <footer className={styles.footer}>
+        <span>© {new Date().getFullYear()} First Citizens India | Model Risk Management</span>
+        <span>Secure • Compliant • Trusted</span>
+      </footer>
+    </div>
+  );
+}
+
+const GeneratedComponent = (props: PageProps) => (
+  <PageErrorBoundary>
+    <ReviewWorkspaceHubBody {...props} />
+  </PageErrorBoundary>
+);
+
+export default GeneratedComponent;

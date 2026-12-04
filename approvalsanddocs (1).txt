@@ -1,0 +1,1658 @@
+import * as React from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import {
+  Badge,
+  Button,
+  Card,
+  Checkbox,
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogSurface,
+  DialogTitle,
+  Field,
+  Input,
+  MessageBar,
+  MessageBarBody,
+  MessageBarTitle,
+  Select,
+  Spinner,
+  Tab,
+  TabList,
+  Text,
+  Textarea,
+  makeStyles,
+  mergeClasses,
+} from '@fluentui/react-components';
+import {
+  AddRegular,
+  ArrowClockwiseRegular,
+  ArrowDownloadRegular,
+  ArrowLeftRegular,
+  ArrowUndoRegular,
+  ArrowUploadRegular,
+  AttachRegular,
+  CheckmarkCircleRegular,
+  DeleteRegular,
+  DismissRegular,
+  OpenRegular,
+  SaveRegular,
+  SearchRegular,
+  SendRegular,
+} from '@fluentui/react-icons';
+
+const FCI_LOGO_WEBRESOURCE = '';
+const FILE_COLUMN = 'cra2f_attachmentfile';
+const ENTITY_SET_DOCUMENTS = 'cra2f_documentattachmentses';
+
+const PAGE_IDS = {
+  reviewHub: '',
+  validatorFindingsPage: '',
+};
+
+const BRAND = {
+  navy: '#003B71',
+  blue: '#005EB8',
+  lightBlue: '#EAF4FB',
+  border: '#D5E3EF',
+  text: '#1F2937',
+  muted: '#64748B',
+  success: '#107C10',
+  warning: '#D97706',
+  danger: '#C50F1F',
+  white: '#FFFFFF',
+};
+
+const REVIEW_STATUS = {
+  MANAGER_DIRECTOR_APPROVAL: 825790003,
+  RETURNED_TO_VALIDATOR: 825790005,
+  COMPLETED: 825790006,
+} as const;
+
+const ATTESTATION_ROLE_APPROVER = 825790002;
+
+const APPROVER_ACTION_FALLBACK = [
+  { value: 825790000, label: 'Accept' },
+  { value: 825790001, label: 'Modify' },
+  { value: 825790002, label: 'Reject / Escalate' },
+];
+
+const OUTCOME_FALLBACK = [
+  { value: 825790000, label: 'Fit for Purpose' },
+  { value: 825790001, label: 'Fit for Purpose with Conditions' },
+  { value: 825790002, label: 'Not Fit for Purpose' },
+];
+
+const TIER_FALLBACK = [
+  { value: 825790000, label: 'Tier 1' },
+  { value: 825790001, label: 'Tier 2' },
+  { value: 825790002, label: 'Tier 3' },
+  { value: 825790003, label: 'Tier 4' },
+];
+
+interface QueryTableOptions {
+  select?: string[];
+  filter?: string;
+  orderBy?: string;
+  pageSize?: number;
+}
+
+interface QueryTableResult {
+  rows: Record<string, any>[];
+  hasMoreRows?: boolean;
+  loadMoreRows?: () => Promise<QueryTableResult>;
+}
+
+interface DataApi {
+  queryTable: (tableName: string, options?: QueryTableOptions) => Promise<QueryTableResult>;
+  createRow: (tableName: string, data: Record<string, any>) => Promise<any>;
+  updateRow: (tableName: string, id: string, data: Record<string, any>) => Promise<any>;
+  deleteRow?: (tableName: string, id: string) => Promise<any>;
+  getChoices?: (tableName: string, columnName: string) => Promise<Array<{ value: number; label: string }>>;
+}
+
+interface PageProps {
+  dataApi?: DataApi;
+  pageInput?: {
+    recordId?: string;
+    entityName?: string;
+    data?: Record<string, unknown>;
+  };
+}
+
+interface ReviewHeader {
+  id: string;
+  reviewNumber: string;
+  reviewYear: number;
+  reviewVersion: number;
+  modelName: string;
+  dueDate?: string;
+  reviewStatus: number;
+  reviewStatusLabel: string;
+  currentAssigneeId: string;
+  currentAssigneeName: string;
+  finalTier?: number;
+  finalOutcome?: number;
+  finalRationale: string;
+  annualReviewSummary: string;
+}
+
+interface ConclusionDraft {
+  conclusionId?: string;
+  categoryId: string;
+  categoryName: string;
+  actionValue: number;
+  conclusionText: string;
+  reference: string;
+  dirty: boolean;
+}
+
+interface FindingItem {
+  id: string;
+  number: string;
+  title: string;
+  riskLabel: string;
+  statusLabel: string;
+  ownerName: string;
+  targetDate?: string;
+  morRef: string;
+  archerRef: string;
+}
+
+interface DocItem {
+  id: string;
+  reference: string;
+  spItemId: string;
+  hasFile: boolean;
+  fileName: string;
+  linkedToLabel: string;
+  linkedType: 'review' | 'question' | 'finding';
+}
+
+function getXrm() {
+  return (window as any)?.Xrm || (window as any)?.parent?.Xrm;
+}
+
+function getClientUrl(): string {
+  const url = getXrm()?.Utility?.getGlobalContext?.()?.getClientUrl?.();
+  return url ? String(url).replace(/\/$/, '') : window.location.origin;
+}
+
+function normalizeGuid(val: unknown): string {
+  if (val === undefined || val === null) return '';
+  const s = String(val).trim();
+  const match = s.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+  return match ? match[0].toLowerCase() : s.replace(/[{}]/g, '').toLowerCase();
+}
+
+function getFormatted(row: Record<string, any>, field: string): string {
+  const f = row?.[`${field}@OData.Community.Display.V1.FormattedValue`];
+  if (f !== undefined && f !== null && String(f).trim() !== '') return String(f);
+  const v = row?.[field];
+  return v !== undefined && v !== null ? String(v) : '';
+}
+
+function formatDateShort(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return isNaN(d.getTime())
+    ? '—'
+    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+
+function navigateToGenPage(
+  pageId: string,
+  params?: { entityName?: string; recordId?: string; data?: Record<string, unknown> }
+) {
+  const xrm = getXrm();
+  if (xrm?.Navigation?.navigateTo && pageId) {
+    xrm.Navigation.navigateTo(
+      {
+        pageType: 'generative',
+        pageId,
+        ...(params?.entityName ? { entityName: params.entityName } : {}),
+        ...(params?.recordId ? { recordId: params.recordId } : {}),
+        ...(params?.data ? { data: params.data } : {}),
+      },
+      { target: 1 }
+    ).catch((e: unknown) => console.error('Navigation error:', e));
+    return true;
+  }
+  return false;
+}
+
+const useStyles = makeStyles({
+  root: {
+    height: '100%',
+    overflowY: 'auto',
+    boxSizing: 'border-box',
+    backgroundColor: BRAND.lightBlue,
+    color: BRAND.text,
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  topHeader: {
+    backgroundColor: BRAND.white,
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: BRAND.border,
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+    position: 'sticky',
+    top: '0px',
+    zIndex: 20,
+  },
+  subNavBar: {
+    backgroundColor: BRAND.navy,
+    color: BRAND.white,
+    paddingTop: '6px',
+    paddingBottom: '6px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+  },
+  navBtn: {
+    color: BRAND.white,
+    backgroundColor: 'transparent',
+    borderWidth: '0px',
+    borderRadius: '6px',
+    paddingTop: '7px',
+    paddingBottom: '7px',
+    paddingLeft: '12px',
+    paddingRight: '12px',
+    cursor: 'pointer',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    fontSize: '13px',
+    fontWeight: 600,
+    ':hover': {
+      backgroundColor: 'rgba(255,255,255,0.14)',
+    },
+  },
+  navBtnActive: {
+    backgroundColor: BRAND.blue,
+  },
+  contentArea: {
+    paddingTop: '20px',
+    paddingBottom: '84px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+    flex: '1 1 auto',
+    maxWidth: '1600px',
+    width: '100%',
+    marginLeft: 'auto',
+    marginRight: 'auto',
+    boxSizing: 'border-box',
+  },
+  surfaceCard: {
+    backgroundColor: BRAND.white,
+    borderRadius: '8px',
+    paddingTop: '16px',
+    paddingBottom: '16px',
+    paddingLeft: '18px',
+    paddingRight: '18px',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: BRAND.border,
+    boxShadow: 'none',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '12px',
+  },
+  statsRow: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))',
+    gap: '10px',
+  },
+  statTile: {
+    backgroundColor: '#F8FBFE',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: BRAND.border,
+    borderRadius: '8px',
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    paddingLeft: '14px',
+    paddingRight: '14px',
+  },
+  secRow: {
+    display: 'grid',
+    gridTemplateColumns: '1.1fr 180px 1.4fr 170px',
+    gap: '12px',
+    alignItems: 'start',
+    paddingTop: '12px',
+    paddingBottom: '12px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#EEF4FA',
+    minWidth: '760px',
+  },
+  findingRow: {
+    display: 'grid',
+    gridTemplateColumns: '110px 1.6fr 85px 110px 100px 115px 95px',
+    gap: '10px',
+    alignItems: 'center',
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#EEF4FA',
+    minWidth: '760px',
+  },
+  docRow: {
+    display: 'grid',
+    gridTemplateColumns: '1.5fr 1.2fr 1.1fr 220px',
+    gap: '10px',
+    alignItems: 'center',
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#EEF4FA',
+    minWidth: '680px',
+  },
+  tableHeader: {
+    fontSize: '11px',
+    fontWeight: 700,
+    color: BRAND.muted,
+    textTransform: 'uppercase',
+    borderBottomColor: BRAND.border,
+  },
+  twoCol: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '12px',
+    '@media (max-width: 640px)': {
+      gridTemplateColumns: '1fr',
+    },
+  },
+  stickyFooter: {
+    position: 'sticky',
+    bottom: '0px',
+    zIndex: 15,
+    backgroundColor: BRAND.white,
+    borderTopWidth: '1px',
+    borderTopStyle: 'solid',
+    borderTopColor: BRAND.border,
+    paddingTop: '12px',
+    paddingBottom: '12px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: '12px',
+  },
+});
+
+class PageErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+
+  static getDerivedStateFromError(err: Error) {
+    return { hasError: true, message: err?.message || 'Unexpected error' };
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: 24 }}>
+          <MessageBar intent="error">
+            <MessageBarBody>
+              <MessageBarTitle>Error</MessageBarTitle>
+              {this.state.message}
+            </MessageBarBody>
+          </MessageBar>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function ApprovalAndDocsBody(props: PageProps) {
+  const { dataApi, pageInput } = props;
+  const styles = useStyles();
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [noticeMsg, setNoticeMsg] = useState('');
+
+  const [allReviews, setAllReviews] = useState<ReviewHeader[]>([]);
+  const [selectedReviewId, setSelectedReviewId] = useState(normalizeGuid(pageInput?.recordId));
+  const [mainTab, setMainTab] = useState<'approval' | 'documents'>(
+    pageInput?.data?.section === 'documents' ? 'documents' : 'approval'
+  );
+  const [approvalSubTab, setApprovalSubTab] = useState<'conclusions' | 'findings' | 'final'>('conclusions');
+
+  const [conclusions, setConclusions] = useState<Record<string, ConclusionDraft>>({});
+  const [findings, setFindings] = useState<FindingItem[]>([]);
+  const [documents, setDocuments] = useState<DocItem[]>([]);
+  const [attestationCount, setAttestationCount] = useState(0);
+
+  const [actionOptions, setActionOptions] = useState(APPROVER_ACTION_FALLBACK);
+  const [outcomeOptions, setOutcomeOptions] = useState(OUTCOME_FALLBACK);
+  const [tierOptions, setTierOptions] = useState(TIER_FALLBACK);
+
+  const [finalTier, setFinalTier] = useState('');
+  const [finalOutcome, setFinalOutcome] = useState('');
+  const [finalRationale, setFinalRationale] = useState('');
+  const [execSummary, setExecSummary] = useState('');
+  const [attested, setAttested] = useState(false);
+  const [attestingRoleLabel, setAttestingRoleLabel] = useState<'Validation Manager' | 'Validation Director'>(
+    'Validation Manager'
+  );
+
+  const [returnDialogOpen, setReturnDialogOpen] = useState(false);
+  const [returnComments, setReturnComments] = useState('');
+  const [attestDialogOpen, setAttestDialogOpen] = useState(false);
+
+  const [docSearch, setDocSearch] = useState('');
+  const [docTypeFilter, setDocTypeFilter] = useState<'all' | 'review' | 'question' | 'finding'>('all');
+  const [docDialogOpen, setDocDialogOpen] = useState(false);
+  const [newDocRef, setNewDocRef] = useState('');
+  const [newDocFindingId, setNewDocFindingId] = useState('');
+  const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const replaceInputRef = useRef<HTMLInputElement | null>(null);
+  const [replacingDocId, setReplacingDocId] = useState('');
+
+  const activeUserId = normalizeGuid(pageInput?.data?.activeUserId);
+
+  const fetchAllRows = useCallback(
+    async (tableName: string, options: QueryTableOptions): Promise<Record<string, any>[]> => {
+      if (!dataApi) return [];
+      let res = await dataApi.queryTable(tableName, { ...options, pageSize: options.pageSize || 500 });
+      const all = [...(res.rows || [])];
+      while (res.hasMoreRows && res.loadMoreRows) {
+        res = await res.loadMoreRows();
+        all.push(...(res.rows || []));
+      }
+      return all;
+    },
+    [dataApi]
+  );
+
+  const loadData = useCallback(async () => {
+    if (!dataApi) {
+      setErrorMsg('Dataverse dataApi is not available.');
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
+    setErrorMsg('');
+    try {
+      const revRows = await fetchAllRows('cra2f_annualreviews', {
+        select: [
+          'cra2f_annualreviewsid',
+          'cra2f_reviewnumber',
+          'cra2f_reviewyear',
+          'cra2f_reviewversion',
+          'cra2f_duedate',
+          'cra2f_reviewstatus',
+          '_cra2f_modelname_value',
+          '_cra2f_currentassignee_value',
+          'cra2f_finalmodeltier',
+          'cra2f_finaloutcome',
+          'cra2f_finalrationale',
+          'cra2f_annualreviewsummary',
+        ],
+        filter: 'statecode eq 0 and cra2f_isactive eq true',
+        orderBy: 'cra2f_reviewnumber desc',
+      });
+
+      const mappedReviews: ReviewHeader[] = revRows.map((r) => ({
+        id: normalizeGuid(r.cra2f_annualreviewsid),
+        reviewNumber: r.cra2f_reviewnumber || 'AR-Pending',
+        reviewYear: Number(r.cra2f_reviewyear) || new Date().getFullYear(),
+        reviewVersion: Number(r.cra2f_reviewversion) || 1,
+        modelName: getFormatted(r, '_cra2f_modelname_value') || 'Unlinked Model',
+        dueDate: r.cra2f_duedate,
+        reviewStatus: Number(r.cra2f_reviewstatus),
+        reviewStatusLabel: getFormatted(r, 'cra2f_reviewstatus') || 'Unknown',
+        currentAssigneeId: normalizeGuid(r._cra2f_currentassignee_value),
+        currentAssigneeName: getFormatted(r, '_cra2f_currentassignee_value') || 'Unassigned',
+        finalTier:
+          r.cra2f_finalmodeltier !== null && r.cra2f_finalmodeltier !== undefined
+            ? Number(r.cra2f_finalmodeltier)
+            : undefined,
+        finalOutcome:
+          r.cra2f_finaloutcome !== null && r.cra2f_finaloutcome !== undefined
+            ? Number(r.cra2f_finaloutcome)
+            : undefined,
+        finalRationale: r.cra2f_finalrationale || '',
+        annualReviewSummary: r.cra2f_annualreviewsummary || '',
+      }));
+      setAllReviews(mappedReviews);
+
+      const targetId =
+        selectedReviewId && mappedReviews.some((r) => r.id === selectedReviewId)
+          ? selectedReviewId
+          : mappedReviews[0]?.id || '';
+      if (targetId && targetId !== selectedReviewId) setSelectedReviewId(targetId);
+
+      const currRev = mappedReviews.find((r) => r.id === targetId);
+      if (!currRev) {
+        setIsLoading(false);
+        return;
+      }
+
+      setFinalTier(currRev.finalTier !== undefined ? String(currRev.finalTier) : '');
+      setFinalOutcome(currRev.finalOutcome !== undefined ? String(currRev.finalOutcome) : '');
+      setFinalRationale(currRev.finalRationale);
+      setExecSummary(currRev.annualReviewSummary);
+
+      if (dataApi.getChoices) {
+        try {
+          const ac = await dataApi.getChoices('cra2f_sectionconclusions', 'cra2f_approveraction');
+          if (ac?.length) setActionOptions(ac);
+        } catch {}
+        try {
+          const oc = await dataApi.getChoices('cra2f_annualreviews', 'cra2f_finaloutcome');
+          if (oc?.length) setOutcomeOptions(oc);
+        } catch {}
+        try {
+          const tc = await dataApi.getChoices('cra2f_annualreviews', 'cra2f_finalmodeltier');
+          if (tc?.length) setTierOptions(tc);
+        } catch {}
+      }
+
+      const [catRows, concRows, findingRows, docRows, attRows] = await Promise.all([
+        fetchAllRows('cra2f_questioncategories', {
+          select: ['cra2f_questioncategoriesid', 'cra2f_categoryname', 'cra2f_displayorder'],
+          filter: 'statecode eq 0 and cra2f_isactive eq true',
+          orderBy: 'cra2f_displayorder asc',
+        }),
+        fetchAllRows('cra2f_sectionconclusions', {
+          select: [
+            'cra2f_sectionconclusionsid',
+            '_cra2f_questioncategory_value',
+            'cra2f_approveraction',
+            'cra2f_conclusiontext',
+            'cra2f_findingconditionmorreference',
+          ],
+          filter: `statecode eq 0 and _cra2f_annualreview_value eq ${targetId}`,
+        }),
+        fetchAllRows('cra2f_findings', {
+          select: [
+            'cra2f_findingsid',
+            'cra2f_findingnumber',
+            'cra2f_findingtitle',
+            'cra2f_riskrating',
+            'cra2f_findingstatus',
+            '_cra2f_findingowner_value',
+            'cra2f_targetdate',
+            'cra2f_morreference',
+            'cra2f_archerreference',
+          ],
+          filter: `statecode eq 0 and _cra2f_annualreview_value eq ${targetId}`,
+          orderBy: 'cra2f_findingnumber asc',
+        }),
+        fetchAllRows('cra2f_documentattachments', {
+          select: [
+            'cra2f_documentattachmentsid',
+            'cra2f_documentreference',
+            'cra2f_sharepointitemid',
+            FILE_COLUMN,
+            '_cra2f_finding_value',
+            '_cra2f_reviewquestion_value',
+          ],
+          filter: `statecode eq 0 and _cra2f_annualreview_value eq ${targetId}`,
+        }),
+        fetchAllRows('cra2f_attestations', {
+          select: ['cra2f_attestationsid', 'cra2f_isconfirmed'],
+          filter: `statecode eq 0 and _cra2f_annualreview_value eq ${targetId}`,
+        }),
+      ]);
+
+      const concByCat = new Map<string, Record<string, any>>();
+      concRows.forEach((c) => concByCat.set(normalizeGuid(c._cra2f_questioncategory_value), c));
+
+      const draftMap: Record<string, ConclusionDraft> = {};
+      catRows.forEach((c) => {
+        const catId = normalizeGuid(c.cra2f_questioncategoriesid);
+        const ex = concByCat.get(catId);
+        draftMap[catId] = {
+          conclusionId: ex ? normalizeGuid(ex.cra2f_sectionconclusionsid) : undefined,
+          categoryId: catId,
+          categoryName: c.cra2f_categoryname || 'Section',
+          actionValue:
+            ex?.cra2f_approveraction !== undefined
+              ? Number(ex.cra2f_approveraction)
+              : APPROVER_ACTION_FALLBACK[0].value,
+          conclusionText: ex?.cra2f_conclusiontext || '',
+          reference: ex?.cra2f_findingconditionmorreference || '',
+          dirty: false,
+        };
+      });
+
+      setConclusions(draftMap);
+      setFindings(
+        findingRows.map((f) => ({
+          id: normalizeGuid(f.cra2f_findingsid),
+          number: f.cra2f_findingnumber || '—',
+          title: f.cra2f_findingtitle || '',
+          riskLabel: getFormatted(f, 'cra2f_riskrating') || '—',
+          statusLabel: getFormatted(f, 'cra2f_findingstatus') || '—',
+          ownerName: getFormatted(f, '_cra2f_findingowner_value') || '—',
+          targetDate: f.cra2f_targetdate,
+          morRef: f.cra2f_morreference || '',
+          archerRef: f.cra2f_archerreference || '',
+        }))
+      );
+
+      setDocuments(
+        docRows.map((d) => {
+          const fId = normalizeGuid(d._cra2f_finding_value);
+          const qId = normalizeGuid(d._cra2f_reviewquestion_value);
+          const linkedType: 'review' | 'question' | 'finding' = fId
+            ? 'finding'
+            : qId
+            ? 'question'
+            : 'review';
+          const linkedToLabel = fId
+            ? `Finding: ${getFormatted(d, '_cra2f_finding_value') || fId.slice(0, 8)}`
+            : qId
+            ? `Question: ${getFormatted(d, '_cra2f_reviewquestion_value') || qId.slice(0, 8)}`
+            : 'Annual Review / Model';
+          const fileName = d.cra2f_attachmentfile_name || getFormatted(d, FILE_COLUMN) || '';
+          const hasFile = Boolean(d[FILE_COLUMN] || fileName);
+          return {
+            id: normalizeGuid(d.cra2f_documentattachmentsid),
+            reference: d.cra2f_documentreference || fileName || 'Untitled Document',
+            spItemId: d.cra2f_sharepointitemid || 'DATAVERSE',
+            hasFile,
+            fileName,
+            linkedToLabel,
+            linkedType,
+          };
+        })
+      );
+
+      setAttestationCount(attRows.filter((a) => Boolean(a.cra2f_isconfirmed)).length);
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to load Approval & Documents.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [dataApi, fetchAllRows, selectedReviewId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const currentReview = useMemo(
+    () => allReviews.find((r) => r.id === selectedReviewId) || null,
+    [allReviews, selectedReviewId]
+  );
+  const isStageEditable = currentReview?.reviewStatus === REVIEW_STATUS.MANAGER_DIRECTOR_APPROVAL;
+  const isApproverAuthorized = useMemo(
+    () =>
+      !currentReview || !activeUserId || !currentReview.currentAssigneeId
+        ? true
+        : currentReview.currentAssigneeId === activeUserId,
+    [currentReview, activeUserId]
+  );
+  const isEditable = Boolean(isStageEditable && isApproverAuthorized);
+
+  const conclusionList = useMemo(() => Object.values(conclusions), [conclusions]);
+  const concludedCount = useMemo(
+    () => conclusionList.filter((c) => c.conclusionText.trim().length > 0).length,
+    [conclusionList]
+  );
+  const openFindingsCount = useMemo(
+    () => findings.filter((f) => !f.statusLabel.toLowerCase().includes('closed')).length,
+    [findings]
+  );
+  const highRiskCount = useMemo(
+    () => findings.filter((f) => f.riskLabel.toLowerCase().includes('high')).length,
+    [findings]
+  );
+
+  const updateConclusion = (catId: string, patch: Partial<ConclusionDraft>) => {
+    setConclusions((prev) => ({ ...prev, [catId]: { ...prev[catId], ...patch, dirty: true } }));
+  };
+
+  const saveApprovalChanges = async (onlyDirty: boolean) => {
+    if (!dataApi || !currentReview) return;
+    const enteredBy = activeUserId || currentReview.currentAssigneeId;
+    const nowIso = new Date().toISOString();
+
+    for (const c of conclusionList) {
+      if (onlyDirty && !c.dirty) continue;
+      if (!c.conclusionText.trim()) continue;
+      const payload: Record<string, any> = {
+        cra2f_sectionconclusionsname: `${currentReview.reviewNumber} - ${c.categoryName}`,
+        cra2f_approveraction: c.actionValue,
+        cra2f_conclusiontext: c.conclusionText.trim(),
+        cra2f_findingconditionmorreference: c.reference.trim() || null,
+        cra2f_enteredon: nowIso,
+        _cra2f_annualreview_value: `/cra2f_annualreviews(${currentReview.id})`,
+        _cra2f_questioncategory_value: `/cra2f_questioncategories(${c.categoryId})`,
+      };
+      if (enteredBy) payload._cra2f_enteredby_value = `/cra2f_applicationusers(${enteredBy})`;
+      if (c.conclusionId) await dataApi.updateRow('cra2f_sectionconclusions', c.conclusionId, payload);
+      else await dataApi.createRow('cra2f_sectionconclusions', payload);
+    }
+
+    const revPatch: Record<string, any> = {
+      cra2f_finalrationale: finalRationale.trim() || null,
+      cra2f_annualreviewsummary: execSummary.trim() || null,
+    };
+    if (finalTier) revPatch.cra2f_finalmodeltier = Number(finalTier);
+    if (finalOutcome) revPatch.cra2f_finaloutcome = Number(finalOutcome);
+    await dataApi.updateRow('cra2f_annualreviews', currentReview.id, revPatch);
+  };
+
+  const handleSaveDraft = async () => {
+    setIsSaving(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      await saveApprovalChanges(true);
+      setSuccessMsg('Saved approval draft.');
+      await loadData();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to save draft.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleOpenAttest = () => {
+    setErrorMsg('');
+    const missing = conclusionList.filter((c) => !c.conclusionText.trim());
+    if (missing.length > 0) {
+      setErrorMsg(`Enter conclusions for all sections (${missing.length} remaining).`);
+      setApprovalSubTab('conclusions');
+      return;
+    }
+    if (!finalOutcome || !finalRationale.trim() || !execSummary.trim()) {
+      setErrorMsg('Final Outcome, Final Rationale, and Executive Summary are required.');
+      setApprovalSubTab('final');
+      return;
+    }
+    setAttestDialogOpen(true);
+  };
+
+  const handleConfirmAttest = async () => {
+    if (!dataApi || !currentReview || !attested) return;
+    setIsSaving(true);
+    setErrorMsg('');
+    try {
+      await saveApprovalChanges(false);
+      const nowIso = new Date().toISOString();
+      const userIdForAttest = activeUserId || currentReview.currentAssigneeId;
+      const attPayload: Record<string, any> = {
+        cra2f_attestationname: `${currentReview.reviewNumber} - Manager/Director - V${currentReview.reviewVersion}`,
+        cra2f_attestationrole: ATTESTATION_ROLE_APPROVER,
+        cra2f_attestationtext: `I attest (${attestingRoleLabel}) that I reviewed and approved this annual review.`,
+        cra2f_attestedon: nowIso,
+        cra2f_isconfirmed: true,
+        cra2f_isactive: true,
+        cra2f_reviewversion: currentReview.reviewVersion,
+        _cra2f_annualreview_value: `/cra2f_annualreviews(${currentReview.id})`,
+      };
+      if (userIdForAttest) {
+        attPayload._cra2f_attestinguser_value = `/cra2f_applicationusers(${userIdForAttest})`;
+      }
+      await dataApi.createRow('cra2f_attestations', attPayload);
+      await dataApi.updateRow('cra2f_annualreviews', currentReview.id, {
+        cra2f_reviewstatus: REVIEW_STATUS.COMPLETED,
+        cra2f_completiondate: nowIso,
+      });
+      setAttestDialogOpen(false);
+      setSuccessMsg(`Review ${currentReview.reviewNumber} attested and completed!`);
+      await loadData();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to complete attestation.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleConfirmReturnToValidator = async () => {
+    if (!dataApi || !currentReview || !returnComments.trim()) return;
+    setIsSaving(true);
+    setErrorMsg('');
+    try {
+      await dataApi.updateRow('cra2f_annualreviews', currentReview.id, {
+        cra2f_reviewstatus: REVIEW_STATUS.RETURNED_TO_VALIDATOR,
+        cra2f_finalrationale: `Returned to Validator: ${returnComments.trim()}`,
+      });
+      setReturnDialogOpen(false);
+      setReturnComments('');
+      setSuccessMsg(`Returned ${currentReview.reviewNumber} to Validator.`);
+      await loadData();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to return review.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const openNativeRecordModal = async (docId: string) => {
+    const xrm = getXrm();
+    if (xrm?.Navigation?.navigateTo) {
+      await xrm.Navigation.navigateTo(
+        { pageType: 'entityrecord', entityName: 'cra2f_documentattachments', entityId: docId },
+        { target: 2, width: { value: 60, unit: '%' } }
+      );
+      await loadData();
+    }
+  };
+
+  const uploadFileToDataverse = async (docId: string, file: File) => {
+    const safeName = file.name.replace(/[^\x20-\x7E]/g, '_');
+    const url = `${getClientUrl()}/api/data/v9.2/${ENTITY_SET_DOCUMENTS}(${docId})/${FILE_COLUMN}`;
+    const res = await fetch(url, {
+      method: 'PATCH',
+      credentials: 'include',
+      headers: {
+        'Content-Type': 'application/octet-stream',
+        'x-ms-file-name': safeName,
+        'OData-MaxVersion': '4.0',
+        'OData-Version': '4.0',
+      },
+      body: file,
+    });
+    if (!res.ok) throw new Error(`HTTP ${res.status} uploading file`);
+  };
+
+  const handleUploadNewDocument = async () => {
+    if (!dataApi || !currentReview || !selectedFile) return;
+    setIsSaving(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    setNoticeMsg('');
+    let createdId = '';
+    try {
+      const docTitle = newDocRef.trim() || selectedFile.name;
+      const payload: Record<string, any> = {
+        cra2f_documentreference: docTitle,
+        cra2f_sharepointitemid: 'DATAVERSE',
+        _cra2f_annualreview_value: `/cra2f_annualreviews(${currentReview.id})`,
+      };
+      if (newDocFindingId) payload._cra2f_finding_value = `/cra2f_findings(${newDocFindingId})`;
+
+      const created = await dataApi.createRow('cra2f_documentattachments', payload);
+      createdId = normalizeGuid(created?.id || created?.cra2f_documentattachmentsid);
+      if (!createdId) throw new Error('Created metadata record, but no ID was returned.');
+
+      await uploadFileToDataverse(createdId, selectedFile);
+      setDocDialogOpen(false);
+      setNewDocRef('');
+      setNewDocFindingId('');
+      setSelectedFile(null);
+      setSuccessMsg(`Uploaded "${selectedFile.name}" directly to Dataverse.`);
+      await loadData();
+    } catch (err: any) {
+      setDocDialogOpen(false);
+      setSelectedFile(null);
+      if (createdId) {
+        setNoticeMsg(
+          `Metadata saved, but direct upload was blocked (${err?.message}). Opening native Dataverse form to attach the file...`
+        );
+        await openNativeRecordModal(createdId);
+      } else {
+        setErrorMsg(err?.message || 'Failed to upload document.');
+      }
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleDownloadFile = async (doc: DocItem) => {
+    setErrorMsg('');
+    setNoticeMsg('');
+    try {
+      const url = `${getClientUrl()}/api/data/v9.2/${ENTITY_SET_DOCUMENTS}(${doc.id})/${FILE_COLUMN}/$value`;
+      const res = await fetch(url, {
+        method: 'GET',
+        credentials: 'include',
+        headers: { 'OData-MaxVersion': '4.0', 'OData-Version': '4.0' },
+      });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      const blob = await res.blob();
+      const disp = res.headers.get('Content-Disposition') || '';
+      const fnMatch = disp.match(/filename\*?=(?:UTF-8'')?"?([^";\n]+)"?/i);
+      const downloadName = fnMatch ? decodeURIComponent(fnMatch[1]) : doc.fileName || doc.reference;
+      const objUrl = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = objUrl;
+      a.download = downloadName;
+      document.body.appendChild(a);
+      a.click();
+      document.body.removeChild(a);
+      URL.revokeObjectURL(objUrl);
+    } catch {
+      setNoticeMsg('Direct download blocked or no file attached yet — opening Dataverse record form.');
+      await openNativeRecordModal(doc.id);
+    }
+  };
+
+  const handleReplaceFileSelected = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file || !replacingDocId) return;
+    setIsSaving(true);
+    setErrorMsg('');
+    setSuccessMsg('');
+    try {
+      await uploadFileToDataverse(replacingDocId, file);
+      setSuccessMsg(`Uploaded "${file.name}" to Dataverse.`);
+      await loadData();
+    } catch {
+      setNoticeMsg('Direct upload blocked — opening Dataverse form to attach the file.');
+      await openNativeRecordModal(replacingDocId);
+    } finally {
+      setIsSaving(false);
+      setReplacingDocId('');
+    }
+  };
+
+  const handleDeleteDoc = async (docId: string) => {
+    if (!dataApi?.deleteRow) return;
+    setIsSaving(true);
+    setErrorMsg('');
+    try {
+      await dataApi.deleteRow('cra2f_documentattachments', docId);
+      setSuccessMsg('Deleted document attachment.');
+      await loadData();
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to delete document.');
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const filteredDocs = useMemo(() => {
+    const q = docSearch.trim().toLowerCase();
+    return documents.filter(
+      (d) =>
+        (docTypeFilter === 'all' || d.linkedType === docTypeFilter) &&
+        (!q || `${d.reference} ${d.fileName} ${d.linkedToLabel}`.toLowerCase().includes(q))
+    );
+  }, [documents, docSearch, docTypeFilter]);
+
+  return (
+    <div className={styles.root}>
+      <header className={styles.topHeader}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          {FCI_LOGO_WEBRESOURCE && (
+            <img src={FCI_LOGO_WEBRESOURCE} alt="MRM Logo" style={{ height: 32, objectFit: 'contain' }} />
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
+              MRM - Model Annual Review Management System
+            </Text>
+            <Badge appearance="filled" color="brand" size="large">
+              Approval & Documents
+            </Badge>
+          </div>
+        </div>
+
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <Select
+            aria-label="Select Annual Review"
+            value={selectedReviewId}
+            onChange={(_, d) => setSelectedReviewId(d.value)}
+            size="small"
+          >
+            {allReviews.map((r) => (
+              <option key={r.id} value={r.id}>
+                {r.reviewNumber} — {r.modelName}
+              </option>
+            ))}
+          </Select>
+          <Button
+            size="small"
+            appearance="secondary"
+            icon={<ArrowLeftRegular />}
+            onClick={() => {
+              if (
+                !navigateToGenPage(PAGE_IDS.reviewHub, {
+                  entityName: 'cra2f_annualreviews',
+                  recordId: currentReview?.id,
+                  data: { activeUserId },
+                })
+              ) {
+                setNoticeMsg('Configure PAGE_IDS.reviewHub.');
+              }
+            }}
+          >
+            Workspace Hub
+          </Button>
+          <Button size="small" appearance="subtle" icon={<ArrowClockwiseRegular />} onClick={loadData}>
+            Refresh
+          </Button>
+        </div>
+      </header>
+
+      <div className={styles.subNavBar}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>
+          <button
+            type="button"
+            className={mergeClasses(styles.navBtn, mainTab === 'approval' && styles.navBtnActive)}
+            onClick={() => setMainTab('approval')}
+          >
+            <CheckmarkCircleRegular /> Manager/Director Approval
+          </button>
+          <button
+            type="button"
+            className={mergeClasses(styles.navBtn, mainTab === 'documents' && styles.navBtnActive)}
+            onClick={() => setMainTab('documents')}
+          >
+            <AttachRegular /> Document Attachments ({documents.length})
+          </button>
+        </div>
+        {currentReview && (
+          <Badge appearance="tint" color="informative">
+            {currentReview.reviewStatusLabel}
+          </Badge>
+        )}
+      </div>
+
+      <main className={styles.contentArea}>
+        {errorMsg && (
+          <MessageBar intent="error">
+            <MessageBarBody>
+              <MessageBarTitle>Error</MessageBarTitle>
+              {errorMsg}
+            </MessageBarBody>
+          </MessageBar>
+        )}
+        {successMsg && (
+          <MessageBar intent="success">
+            <MessageBarBody>{successMsg}</MessageBarBody>
+          </MessageBar>
+        )}
+        {noticeMsg && (
+          <MessageBar intent="info">
+            <MessageBarBody>{noticeMsg}</MessageBarBody>
+          </MessageBar>
+        )}
+
+        {isLoading ? (
+          <div style={{ padding: 64, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12 }}>
+            <Spinner size="medium" />
+            <Text>Loading Approval & Documents...</Text>
+          </div>
+        ) : mainTab === 'approval' ? (
+          <>
+            {currentReview && !isEditable && (
+              <MessageBar intent="warning">
+                <MessageBarBody>
+                  Read-only mode:{' '}
+                  {!isStageEditable
+                    ? `Review status is "${currentReview.reviewStatusLabel}".`
+                    : `Assigned approver is ${currentReview.currentAssigneeName}.`}
+                </MessageBarBody>
+              </MessageBar>
+            )}
+
+            <div className={styles.statsRow}>
+              <div className={styles.statTile}>
+                <Text size={200} style={{ color: BRAND.muted, display: 'block' }}>
+                  Sections Concluded
+                </Text>
+                <Text size={500} weight="bold">
+                  {concludedCount} / {conclusionList.length}
+                </Text>
+              </div>
+              <div className={styles.statTile}>
+                <Text size={200} style={{ color: BRAND.muted, display: 'block' }}>
+                  Open Findings
+                </Text>
+                <Text
+                  size={500}
+                  weight="bold"
+                  style={{ color: openFindingsCount > 0 ? BRAND.warning : BRAND.success }}
+                >
+                  {openFindingsCount}
+                </Text>
+              </div>
+              <div className={styles.statTile}>
+                <Text size={200} style={{ color: BRAND.muted, display: 'block' }}>
+                  High-Risk Findings
+                </Text>
+                <Text
+                  size={500}
+                  weight="bold"
+                  style={{ color: highRiskCount > 0 ? BRAND.danger : BRAND.text }}
+                >
+                  {highRiskCount}
+                </Text>
+              </div>
+              <div className={styles.statTile}>
+                <Text size={200} style={{ color: BRAND.muted, display: 'block' }}>
+                  Documents Attached
+                </Text>
+                <Text size={500} weight="bold">
+                  {documents.length}
+                </Text>
+              </div>
+              <div className={styles.statTile}>
+                <Text size={200} style={{ color: BRAND.muted, display: 'block' }}>
+                  Attestations
+                </Text>
+                <Text size={500} weight="bold">
+                  {attestationCount}
+                </Text>
+              </div>
+            </div>
+
+            <Card className={styles.surfaceCard}>
+              <div
+                style={{
+                  display: 'flex',
+                  justifyContent: 'space-between',
+                  alignItems: 'center',
+                  flexWrap: 'wrap',
+                  gap: 10,
+                }}
+              >
+                <TabList
+                  selectedValue={approvalSubTab}
+                  onTabSelect={(_, d) => setApprovalSubTab(d.value as 'conclusions' | 'findings' | 'final')}
+                >
+                  <Tab value="conclusions">1. Section Conclusions</Tab>
+                  <Tab value="findings">2. Findings Review ({findings.length})</Tab>
+                  <Tab value="final">3. Final Decision & Attestation</Tab>
+                </TabList>
+                <Button
+                  size="small"
+                  appearance="subtle"
+                  icon={<OpenRegular />}
+                  onClick={() => {
+                    if (
+                      !navigateToGenPage(PAGE_IDS.validatorFindingsPage, {
+                        entityName: 'cra2f_annualreviews',
+                        recordId: currentReview?.id,
+                        data: { section: 'validator', activeUserId },
+                      })
+                    ) {
+                      setNoticeMsg('Configure PAGE_IDS.validatorFindingsPage.');
+                    }
+                  }}
+                >
+                  Inspect Validator Responses
+                </Button>
+              </div>
+
+              {approvalSubTab === 'conclusions' && (
+                <div style={{ overflowX: 'auto' }}>
+                  <div className={mergeClasses(styles.secRow, styles.tableHeader)}>
+                    <span>Review Section</span>
+                    <span>Conclusion Action</span>
+                    <span>Conclusion & Rationale *</span>
+                    <span>Finding / MOR Ref</span>
+                  </div>
+                  {conclusionList.map((c) => (
+                    <div key={c.categoryId} className={styles.secRow}>
+                      <Text weight="semibold" size={300}>
+                        {c.categoryName}
+                      </Text>
+                      <Select
+                        disabled={!isEditable || isSaving}
+                        value={String(c.actionValue)}
+                        onChange={(_, d) => updateConclusion(c.categoryId, { actionValue: Number(d.value) })}
+                      >
+                        {actionOptions.map((a) => (
+                          <option key={a.value} value={String(a.value)}>
+                            {a.label}
+                          </option>
+                        ))}
+                      </Select>
+                      <Textarea
+                        rows={2}
+                        disabled={!isEditable || isSaving}
+                        value={c.conclusionText}
+                        onChange={(_, d) => updateConclusion(c.categoryId, { conclusionText: d.value })}
+                        placeholder="Enter management conclusion..."
+                      />
+                      <Input
+                        disabled={!isEditable || isSaving}
+                        value={c.reference}
+                        onChange={(_, d) => updateConclusion(c.categoryId, { reference: d.value })}
+                        placeholder="e.g. MOR-2026-014"
+                      />
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {approvalSubTab === 'findings' && (
+                <div style={{ overflowX: 'auto' }}>
+                  {findings.length === 0 ? (
+                    <Text style={{ color: BRAND.muted }}>No findings logged for this review.</Text>
+                  ) : (
+                    <>
+                      <div className={mergeClasses(styles.findingRow, styles.tableHeader)}>
+                        <span>Finding #</span>
+                        <span>Title</span>
+                        <span>Risk</span>
+                        <span>Owner</span>
+                        <span>Target Date</span>
+                        <span>MOR / Archer</span>
+                        <span>Status</span>
+                      </div>
+                      {findings.map((f) => (
+                        <div key={f.id} className={styles.findingRow}>
+                          <Text weight="semibold" style={{ color: BRAND.blue }}>
+                            {f.number}
+                          </Text>
+                          <Text size={200}>{f.title}</Text>
+                          <Badge
+                            appearance="tint"
+                            color={f.riskLabel.toLowerCase().includes('high') ? 'danger' : 'warning'}
+                          >
+                            {f.riskLabel}
+                          </Badge>
+                          <Text size={200}>{f.ownerName}</Text>
+                          <Text size={200}>{formatDateShort(f.targetDate)}</Text>
+                          <Text size={100} style={{ color: BRAND.muted }}>
+                            {[f.morRef, f.archerRef].filter(Boolean).join(' / ') || '—'}
+                          </Text>
+                          <Badge
+                            appearance="tint"
+                            color={f.statusLabel.toLowerCase().includes('closed') ? 'success' : 'warning'}
+                          >
+                            {f.statusLabel}
+                          </Badge>
+                        </div>
+                      ))}
+                    </>
+                  )}
+                </div>
+              )}
+
+              {approvalSubTab === 'final' && (
+                <div style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
+                  <div className={styles.twoCol}>
+                    <Field label="Final Outcome" required>
+                      <Select
+                        disabled={!isEditable || isSaving}
+                        value={finalOutcome}
+                        onChange={(_, d) => setFinalOutcome(d.value)}
+                      >
+                        <option value="">-- Select Outcome --</option>
+                        {outcomeOptions.map((o) => (
+                          <option key={o.value} value={String(o.value)}>
+                            {o.label}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                    <Field label="Final Model Tier">
+                      <Select
+                        disabled={!isEditable || isSaving}
+                        value={finalTier}
+                        onChange={(_, d) => setFinalTier(d.value)}
+                      >
+                        <option value="">-- Retain / Select Tier --</option>
+                        {tierOptions.map((t) => (
+                          <option key={t.value} value={String(t.value)}>
+                            {t.label}
+                          </option>
+                        ))}
+                      </Select>
+                    </Field>
+                  </div>
+                  <Field label="Final Rationale" required>
+                    <Textarea
+                      rows={3}
+                      disabled={!isEditable || isSaving}
+                      value={finalRationale}
+                      onChange={(_, d) => setFinalRationale(d.value)}
+                    />
+                  </Field>
+                  <Field label="Executive Summary" required>
+                    <Textarea
+                      rows={3}
+                      disabled={!isEditable || isSaving}
+                      value={execSummary}
+                      onChange={(_, d) => setExecSummary(d.value)}
+                    />
+                  </Field>
+                  <div className={styles.twoCol}>
+                    <Field label="Attesting Role">
+                      <Select
+                        disabled={!isEditable || isSaving}
+                        value={attestingRoleLabel}
+                        onChange={(_, d) =>
+                          setAttestingRoleLabel(d.value as 'Validation Manager' | 'Validation Director')
+                        }
+                      >
+                        <option value="Validation Manager">Validation Manager</option>
+                        <option value="Validation Director">Validation Director</option>
+                      </Select>
+                    </Field>
+                    <Field label="Attestation Date">
+                      <Input disabled value={formatDateShort(new Date().toISOString())} />
+                    </Field>
+                  </div>
+                  <Checkbox
+                    disabled={!isEditable || isSaving}
+                    checked={attested}
+                    onChange={(_, d) => setAttested(Boolean(d.checked))}
+                    label="I attest that I have reviewed all responses, validator assessments, findings, and evidence, and approve finalization."
+                  />
+                </div>
+              )}
+            </Card>
+          </>
+        ) : (
+          <Card className={styles.surfaceCard}>
+            <input ref={replaceInputRef} type="file" style={{ display: 'none' }} onChange={handleReplaceFileSelected} />
+            <div
+              style={{
+                display: 'flex',
+                flexWrap: 'wrap',
+                justifyContent: 'space-between',
+                alignItems: 'center',
+                gap: 10,
+              }}
+            >
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, alignItems: 'center' }}>
+                <Input
+                  contentBefore={<SearchRegular />}
+                  placeholder="Search documents..."
+                  value={docSearch}
+                  onChange={(_, d) => setDocSearch(d.value)}
+                  style={{ width: 250 }}
+                />
+                <Select value={docTypeFilter} onChange={(_, d) => setDocTypeFilter(d.value as any)}>
+                  <option value="all">All Linked Objects</option>
+                  <option value="review">Annual Review / Model</option>
+                  <option value="question">Question Evidence</option>
+                  <option value="finding">Finding Evidence</option>
+                </Select>
+              </div>
+              <Button
+                appearance="primary"
+                icon={<AddRegular />}
+                onClick={() => {
+                  setSelectedFile(null);
+                  setNewDocRef('');
+                  setNewDocFindingId('');
+                  setDocDialogOpen(true);
+                }}
+              >
+                Upload Document
+              </Button>
+            </div>
+
+            {filteredDocs.length === 0 ? (
+              <div style={{ padding: 32, textAlign: 'center', color: BRAND.muted }}>
+                <Text>No Dataverse document attachments recorded for this review yet.</Text>
+              </div>
+            ) : (
+              <div style={{ overflowX: 'auto' }}>
+                <div className={mergeClasses(styles.docRow, styles.tableHeader)}>
+                  <span>Document Reference</span>
+                  <span>Dataverse File</span>
+                  <span>Linked To</span>
+                  <span>Actions</span>
+                </div>
+                {filteredDocs.map((doc) => (
+                  <div key={doc.id} className={styles.docRow}>
+                    <Text weight="semibold">{doc.reference}</Text>
+                    <div>
+                      {doc.hasFile ? (
+                        <Badge appearance="tint" color="success">
+                          {doc.fileName || 'File Attached'}
+                        </Badge>
+                      ) : (
+                        <Badge appearance="tint" color="warning">
+                          No File Uploaded
+                        </Badge>
+                      )}
+                    </div>
+                    <Text size={200}>{doc.linkedToLabel}</Text>
+                    <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                      <Button
+                        size="small"
+                        appearance="outline"
+                        icon={<ArrowDownloadRegular />}
+                        disabled={!doc.hasFile || isSaving}
+                        onClick={() => handleDownloadFile(doc)}
+                      >
+                        Download
+                      </Button>
+                      <Button
+                        size="small"
+                        appearance="subtle"
+                        icon={<ArrowUploadRegular />}
+                        disabled={isSaving}
+                        onClick={() => {
+                          setReplacingDocId(doc.id);
+                          replaceInputRef.current?.click();
+                        }}
+                      >
+                        {doc.hasFile ? 'Replace' : 'Attach'}
+                      </Button>
+                      {dataApi?.deleteRow && (
+                        <Button
+                          size="small"
+                          appearance="subtle"
+                          icon={<DeleteRegular />}
+                          disabled={isSaving}
+                          onClick={() => handleDeleteDoc(doc.id)}
+                          aria-label="Delete"
+                        />
+                      )}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        )}
+      </main>
+
+      {mainTab === 'approval' && (
+        <footer className={styles.stickyFooter}>
+          <Text size={200} style={{ color: BRAND.muted }}>
+            {concludedCount}/{conclusionList.length} sections concluded • Management returns to Validator only
+          </Text>
+          <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+            <Button
+              appearance="secondary"
+              icon={<ArrowUndoRegular />}
+              disabled={!isEditable || isSaving}
+              onClick={() => setReturnDialogOpen(true)}
+            >
+              Return to Validator
+            </Button>
+            <Button
+              appearance="secondary"
+              icon={<SaveRegular />}
+              disabled={!isEditable || isSaving}
+              onClick={handleSaveDraft}
+            >
+              Save Approval Draft
+            </Button>
+            <Button
+              appearance="primary"
+              icon={<SendRegular />}
+              disabled={!isEditable || isSaving || !attested}
+              onClick={handleOpenAttest}
+            >
+              Attest & Complete
+            </Button>
+          </div>
+        </footer>
+      )}
+
+      <Dialog open={returnDialogOpen} onOpenChange={(_, d) => setReturnDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 480 }}>
+          <DialogBody>
+            <DialogTitle
+              action={
+                <Button
+                  appearance="subtle"
+                  icon={<DismissRegular />}
+                  aria-label="Close"
+                  onClick={() => setReturnDialogOpen(false)}
+                />
+              }
+            >
+              Return Review to Validator
+            </DialogTitle>
+            <DialogContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+                <Field label="Return Comments" required>
+                  <Textarea
+                    rows={3}
+                    value={returnComments}
+                    onChange={(_, d) => setReturnComments(d.value)}
+                  />
+                </Field>
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setReturnDialogOpen(false)} disabled={isSaving}>
+                Cancel
+              </Button>
+              <Button
+                appearance="primary"
+                onClick={handleConfirmReturnToValidator}
+                disabled={!returnComments.trim() || isSaving}
+              >
+                {isSaving ? 'Returning...' : 'Confirm Return'}
+              </Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+
+      <Dialog open={attestDialogOpen} onOpenChange={(_, d) => setAttestDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 480 }}>
+          <DialogBody>
+            <DialogTitle
+              action={
+                <Button
+                  appearance="subtle"
+                  icon={<DismissRegular />}
+                  aria-label="Close"
+                  onClick={() => setAttestDialogOpen(false)}
+                />
+              }
+            >
+              Confirm Final Attestation
+            </DialogTitle>
+            <DialogContent>
+              <Text style={{ display: 'block', marginTop: 8 }}>
+                Confirming as <strong>{attestingRoleLabel}</strong> marks{' '}
+                <strong>{currentReview?.reviewNumber}</strong> as <strong>Completed</strong> and locks it
+                read-only.
+              </Text>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setAttestDialogOpen(false)} disabled={isSaving}>
+                Cancel
+              </Button>
+              <Button appearance="primary" onClick={handleConfirmAttest} disabled={isSaving}>
+                {isSaving ? 'Finalizing...' : 'Confirm Attest & Complete'}
+              </Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+
+      <Dialog open={docDialogOpen} onOpenChange={(_, d) => setDocDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 500 }}>
+          <DialogBody>
+            <DialogTitle
+              action={
+                <Button
+                  appearance="subtle"
+                  icon={<DismissRegular />}
+                  aria-label="Close"
+                  onClick={() => setDocDialogOpen(false)}
+                />
+              }
+            >
+              Upload Document to Dataverse
+            </DialogTitle>
+            <DialogContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 12, marginTop: 8 }}>
+                <Field label="Select File" required>
+                  <input
+                    type="file"
+                    onChange={(e) => {
+                      const f = e.target.files?.[0] || null;
+                      setSelectedFile(f);
+                      if (f && !newDocRef.trim()) setNewDocRef(f.name);
+                    }}
+                  />
+                </Field>
+                <Field label="Document Reference / Title" required>
+                  <Input
+                    value={newDocRef}
+                    onChange={(_, d) => setNewDocRef(d.value)}
+                    placeholder="Auto-filled from file name"
+                  />
+                </Field>
+                <Field label="Link to Finding (Optional)">
+                  <Select value={newDocFindingId} onChange={(_, d) => setNewDocFindingId(d.value)}>
+                    <option value="">-- Review Level --</option>
+                    {findings.map((f) => (
+                      <option key={f.id} value={f.id}>
+                        {f.number} — {f.title}
+                      </option>
+                    ))}
+                  </Select>
+                </Field>
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setDocDialogOpen(false)} disabled={isSaving}>
+                Cancel
+              </Button>
+              <Button
+                appearance="primary"
+                onClick={handleUploadNewDocument}
+                disabled={!selectedFile || isSaving}
+              >
+                {isSaving ? 'Uploading...' : 'Upload'}
+              </Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+    </div>
+  );
+}
+
+const GeneratedComponent = (props: PageProps) => (
+  <PageErrorBoundary>
+    <ApprovalAndDocsBody {...props} />
+  </PageErrorBoundary>
+);
+
+export default GeneratedComponent;
