@@ -1,0 +1,1031 @@
+import * as React from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogSurface,
+  DialogTitle,
+  Field,
+  Input,
+  MessageBar,
+  MessageBarBody,
+  MessageBarTitle,
+  Select,
+  Spinner,
+  Switch,
+  Tab,
+  TabList,
+  Text,
+  Textarea,
+  makeStyles,
+  mergeClasses,
+} from '@fluentui/react-components';
+import {
+  AddRegular,
+  AppsListRegular,
+  ArrowClockwiseRegular,
+  CheckmarkCircleRegular,
+  DismissRegular,
+  DocumentTextRegular,
+  EditRegular,
+  HomeRegular,
+  PeopleRegular,
+  SearchRegular,
+  SettingsRegular,
+  ShieldCheckmarkRegular,
+  WarningRegular,
+} from '@fluentui/react-icons';
+
+const LOGO_WEBRESOURCE = '';
+
+const PAGE_IDS = {
+  homeAndMyReviews: '',
+  allReviews: '',
+  modelInventory: '',
+  adminModelConfig: '',
+  adminQuestionnaire: '',
+};
+
+const BRAND = {
+  navy: '#003B71',
+  blue: '#005EB8',
+  lightBlue: '#EAF4FB',
+  border: '#D5E3EF',
+  text: '#1F2937',
+  muted: '#64748B',
+  success: '#107C10',
+  warning: '#D97706',
+  danger: '#C50F1F',
+  white: '#FFFFFF',
+};
+
+const GRID_BADGE_STYLE: React.CSSProperties = {
+  height: 'auto',
+  minHeight: '22px',
+  paddingTop: '3px',
+  paddingBottom: '3px',
+  lineHeight: '14px',
+  whiteSpace: 'normal',
+  wordBreak: 'break-word',
+  textAlign: 'center',
+  width: 'fit-content',
+  maxWidth: '100%',
+};
+
+interface QueryTableOptions {
+  select?: string[];
+  filter?: string;
+  orderBy?: string;
+  pageSize?: number;
+}
+interface QueryTableResult {
+  rows: Record<string, any>[];
+  hasMoreRows?: boolean;
+  loadMoreRows?: () => Promise<QueryTableResult>;
+}
+interface DataApi {
+  queryTable: (tableName: string, options?: QueryTableOptions) => Promise<QueryTableResult>;
+  createRow: (tableName: string, data: Record<string, any>) => Promise<any>;
+  updateRow: (tableName: string, id: string, data: Record<string, any>) => Promise<any>;
+}
+interface PageProps {
+  dataApi?: DataApi;
+  pageInput?: { recordId?: string; entityName?: string; data?: Record<string, unknown> };
+}
+
+interface AppUser {
+  id: string;
+  displayName: string;
+  email: string;
+  dataverseUserId: string;
+  lanId: string;
+  departmentId: string;
+  departmentName: string;
+  isActive: boolean;
+}
+interface AppRole {
+  id: string;
+  name: string;
+  description: string;
+  isActive: boolean;
+}
+interface RoleAssignment {
+  id: string;
+  name: string;
+  userId: string;
+  userName: string;
+  roleId: string;
+  roleName: string;
+  effectiveFrom: string;
+  effectiveTo: string;
+  isActive: boolean;
+}
+interface Department {
+  id: string;
+  name: string;
+  code: string;
+  isActive: boolean;
+}
+
+function normalizeGuid(val: unknown): string {
+  if (val === undefined || val === null) return '';
+  const s = String(val).trim();
+  const match = s.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+  return match ? match[0].toLowerCase() : s.replace(/[{}]/g, '').toLowerCase();
+}
+function getFormatted(row: Record<string, any>, field: string): string {
+  const f = row?.[`${field}@OData.Community.Display.V1.FormattedValue`];
+  if (f !== undefined && f !== null && String(f).trim() !== '') return String(f);
+  const v = row?.[field];
+  return v !== undefined && v !== null ? String(v) : '';
+}
+function formatDateShort(iso?: string): string {
+  if (!iso) return '—';
+  const d = new Date(iso);
+  return isNaN(d.getTime())
+    ? '—'
+    : d.toLocaleDateString('en-GB', { day: '2-digit', month: 'short', year: 'numeric' });
+}
+function navigateToGenPage(
+  pageId: string,
+  params?: { entityName?: string; recordId?: string; data?: Record<string, unknown> }
+) {
+  const xrm = (window as any)?.Xrm || (window as any)?.parent?.Xrm;
+  if (xrm?.Navigation?.navigateTo && pageId) {
+    xrm.Navigation.navigateTo(
+      {
+        pageType: 'generative',
+        pageId,
+        ...(params?.entityName ? { entityName: params.entityName } : {}),
+        ...(params?.recordId ? { recordId: params.recordId } : {}),
+        ...(params?.data ? { data: params.data } : {}),
+      },
+      { target: 1 }
+    ).catch((e: unknown) => console.error('Navigation error:', e));
+    return true;
+  }
+  return false;
+}
+
+const useStyles = makeStyles({
+  root: {
+    height: '100%',
+    overflowY: 'auto',
+    boxSizing: 'border-box',
+    backgroundColor: BRAND.lightBlue,
+    color: BRAND.text,
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  topHeader: {
+    backgroundColor: BRAND.white,
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: BRAND.border,
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+    position: 'sticky',
+    top: '0px',
+    zIndex: 20,
+  },
+  logoMark: {
+    height: '32px',
+    borderRadius: '6px',
+    backgroundColor: BRAND.navy,
+    color: BRAND.white,
+    paddingLeft: '10px',
+    paddingRight: '10px',
+    display: 'flex',
+    alignItems: 'center',
+    fontWeight: 700,
+    fontSize: '14px',
+  },
+  subNavBar: {
+    backgroundColor: BRAND.navy,
+    color: BRAND.white,
+    paddingTop: '6px',
+    paddingBottom: '6px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+  },
+  navBtn: {
+    color: BRAND.white,
+    backgroundColor: 'transparent',
+    borderWidth: '0px',
+    borderRadius: '6px',
+    paddingTop: '7px',
+    paddingBottom: '7px',
+    paddingLeft: '12px',
+    paddingRight: '12px',
+    cursor: 'pointer',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    fontSize: '13px',
+    fontWeight: 600,
+    ':hover': {
+      backgroundColor: 'rgba(255,255,255,0.14)',
+    },
+  },
+  navBtnActive: {
+    backgroundColor: BRAND.blue,
+  },
+  contentArea: {
+    paddingTop: '20px',
+    paddingBottom: '28px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+    flex: '1 1 auto',
+    maxWidth: '1600px',
+    width: '100%',
+    marginLeft: 'auto',
+    marginRight: 'auto',
+    boxSizing: 'border-box',
+  },
+  surfaceCard: {
+    minWidth: 0,
+    backgroundColor: BRAND.white,
+    borderRadius: '8px',
+    paddingTop: '16px',
+    paddingBottom: '16px',
+    paddingLeft: '18px',
+    paddingRight: '18px',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: BRAND.border,
+    boxShadow: 'none',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '14px',
+  },
+  hubGrid: {
+    display: 'grid',
+    gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))',
+    gap: '14px',
+  },
+  hubTile: {
+    backgroundColor: '#F8FBFE',
+    borderRadius: '8px',
+    paddingTop: '18px',
+    paddingBottom: '18px',
+    paddingLeft: '16px',
+    paddingRight: '16px',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: BRAND.border,
+    cursor: 'pointer',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '8px',
+    ':hover': {
+      borderColor: BRAND.blue,
+      backgroundColor: '#EEF6FC',
+    },
+  },
+  userRow: {
+    display: 'grid',
+    gridTemplateColumns: '1.3fr 1.5fr 110px 1.1fr 90px 140px',
+    alignItems: 'center',
+    gap: '10px',
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#EEF4FA',
+    minWidth: '760px',
+  },
+  roleRow: {
+    display: 'grid',
+    gridTemplateColumns: '1.2fr 2fr 90px 120px',
+    alignItems: 'center',
+    gap: '10px',
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#EEF4FA',
+    minWidth: '600px',
+  },
+  assignRow: {
+    display: 'grid',
+    gridTemplateColumns: '1.3fr 1.3fr 105px 105px 90px 140px',
+    alignItems: 'center',
+    gap: '10px',
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#EEF4FA',
+    minWidth: '750px',
+  },
+  deptRow: {
+    display: 'grid',
+    gridTemplateColumns: '1.6fr 140px 100px 140px',
+    alignItems: 'center',
+    gap: '10px',
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#EEF4FA',
+    minWidth: '580px',
+  },
+  tableHeader: {
+    fontSize: '11px',
+    fontWeight: 700,
+    color: BRAND.muted,
+    textTransform: 'uppercase',
+    borderBottomColor: BRAND.border,
+  },
+  twoCol: {
+    display: 'grid',
+    gridTemplateColumns: '1fr 1fr',
+    gap: '12px',
+    '@media (max-width: 640px)': {
+      gridTemplateColumns: '1fr',
+    },
+  },
+  footer: {
+    backgroundColor: BRAND.navy,
+    color: BRAND.white,
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    fontSize: '12px',
+  },
+});
+
+class PageErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+  static getDerivedStateFromError(err: Error) {
+    return { hasError: true, message: err?.message || 'Unexpected error' };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: 24 }}>
+          <MessageBar intent="error">
+            <MessageBarBody>
+              <MessageBarTitle>Error</MessageBarTitle>
+              {this.state.message}
+            </MessageBarBody>
+          </MessageBar>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function AdminUsersAndDeptsBody(props: PageProps) {
+  const { dataApi, pageInput } = props;
+  const styles = useStyles();
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [noticeMsg, setNoticeMsg] = useState('');
+
+  const [section, setSection] = useState<'hub' | 'usersRoles' | 'departments'>(
+    (pageInput?.data?.section as any) || 'hub'
+  );
+  const [usersSubTab, setUsersSubTab] = useState<'users' | 'roles' | 'assignments'>('users');
+
+  const [users, setUsers] = useState<AppUser[]>([]);
+  const [roles, setRoles] = useState<AppRole[]>([]);
+  const [assignments, setAssignments] = useState<RoleAssignment[]>([]);
+  const [departments, setDepartments] = useState<Department[]>([]);
+  const [selectedUserId, setSelectedUserId] = useState(normalizeGuid(pageInput?.data?.activeUserId));
+
+  const [searchText, setSearchText] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+
+  const [userDialogOpen, setUserDialogOpen] = useState(false);
+  const [editingUser, setEditingUser] = useState<AppUser | null>(null);
+  const [uName, setUName] = useState('');
+  const [uEmail, setUEmail] = useState('');
+  const [uDvId, setUDvId] = useState('');
+  const [uLanId, setULanId] = useState('');
+  const [uDeptId, setUDeptId] = useState('');
+  const [uActive, setUActive] = useState(true);
+
+  const [roleDialogOpen, setRoleDialogOpen] = useState(false);
+  const [editingRole, setEditingRole] = useState<AppRole | null>(null);
+  const [rName, setRName] = useState('');
+  const [rDesc, setRDesc] = useState('');
+  const [rActive, setRActive] = useState(true);
+
+  const [assignDialogOpen, setAssignDialogOpen] = useState(false);
+  const [editingAssign, setEditingAssign] = useState<RoleAssignment | null>(null);
+  const [aUserId, setAUserId] = useState('');
+  const [aRoleId, setARoleId] = useState('');
+  const [aFrom, setAFrom] = useState('');
+  const [aTo, setATo] = useState('');
+  const [aActive, setAActive] = useState(true);
+
+  const [deptDialogOpen, setDeptDialogOpen] = useState(false);
+  const [editingDept, setEditingDept] = useState<Department | null>(null);
+  const [dName, setDName] = useState('');
+  const [dCode, setDCode] = useState('');
+  const [dActive, setDActive] = useState(true);
+
+  const fetchAllRows = useCallback(
+    async (tableName: string, options: QueryTableOptions): Promise<Record<string, any>[]> => {
+      if (!dataApi) return [];
+      let res = await dataApi.queryTable(tableName, { ...options, pageSize: options.pageSize || 500 });
+      const all = [...(res.rows || [])];
+      while (res.hasMoreRows && res.loadMoreRows) {
+        res = await res.loadMoreRows();
+        all.push(...(res.rows || []));
+      }
+      return all;
+    },
+    [dataApi]
+  );
+
+  const loadData = useCallback(async () => {
+    if (!dataApi) {
+      setErrorMsg('Dataverse dataApi is not available. Bind the 4 required tables.');
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
+    setErrorMsg('');
+    try {
+      const [userRows, roleRows, assignRows, deptRows] = await Promise.all([
+        fetchAllRows('cra2f_applicationusers', {
+          select: ['cra2f_applicationusersid', 'cra2f_displayname', 'cra2f_email', 'cra2f_dataverseuserid', 'cra2f_lanid', '_cra2f_departmentname_value', 'cra2f_isactive'],
+          filter: 'statecode eq 0',
+          orderBy: 'cra2f_displayname asc',
+        }),
+        fetchAllRows('cra2f_applicationroles', {
+          select: ['cra2f_applicationrolesid', 'cra2f_applicationrolename', 'cra2f_description', 'cra2f_isactive'],
+          filter: 'statecode eq 0',
+          orderBy: 'cra2f_applicationrolename asc',
+        }),
+        fetchAllRows('cra2f_userroleassignments', {
+          select: ['cra2f_userroleassignmentsid', 'cra2f_assignmentname', '_cra2f_displayname_value', '_cra2f_applicationrolename_value', 'cra2f_effectivefrom', 'cra2f_effectiveto', 'cra2f_isactive'],
+          filter: 'statecode eq 0',
+          orderBy: 'cra2f_assignmentname asc',
+        }),
+        fetchAllRows('cra2f_departments', {
+          select: ['cra2f_departmentsid', 'cra2f_departmentname', 'cra2f_departmentcode', 'cra2f_isactive'],
+          filter: 'statecode eq 0',
+          orderBy: 'cra2f_departmentname asc',
+        }),
+      ]);
+
+      const mappedDepts: Department[] = deptRows.map((d) => ({
+        id: normalizeGuid(d.cra2f_departmentsid),
+        name: d.cra2f_departmentname || '',
+        code: d.cra2f_departmentcode || '',
+        isActive: d.cra2f_isactive !== false && d.cra2f_isactive !== 0,
+      }));
+      const deptMap = new Map(mappedDepts.map((d) => [d.id, d.name]));
+
+      const mappedUsers: AppUser[] = userRows.map((u) => {
+        const dId = normalizeGuid(u._cra2f_departmentname_value);
+        return {
+          id: normalizeGuid(u.cra2f_applicationusersid),
+          displayName: u.cra2f_displayname || '',
+          email: u.cra2f_email || '',
+          dataverseUserId: u.cra2f_dataverseuserid || '',
+          lanId: u.cra2f_lanid || '',
+          departmentId: dId,
+          departmentName: getFormatted(u, '_cra2f_departmentname_value') || deptMap.get(dId) || '—',
+          isActive: u.cra2f_isactive !== false && u.cra2f_isactive !== 0,
+        };
+      });
+      const userMap = new Map(mappedUsers.map((u) => [u.id, u.displayName]));
+
+      const mappedRoles: AppRole[] = roleRows.map((r) => ({
+        id: normalizeGuid(r.cra2f_applicationrolesid),
+        name: r.cra2f_applicationrolename || '',
+        description: r.cra2f_description || '',
+        isActive: r.cra2f_isactive !== false && r.cra2f_isactive !== 0,
+      }));
+      const roleMap = new Map(mappedRoles.map((r) => [r.id, r.name]));
+
+      setDepartments(mappedDepts);
+      setUsers(mappedUsers);
+      setRoles(mappedRoles);
+      setAssignments(
+        assignRows.map((a) => {
+          const uId = normalizeGuid(a._cra2f_displayname_value);
+          const rId = normalizeGuid(a._cra2f_applicationrolename_value);
+          return {
+            id: normalizeGuid(a.cra2f_userroleassignmentsid),
+            name: a.cra2f_assignmentname || '',
+            userId: uId,
+            userName: getFormatted(a, '_cra2f_displayname_value') || userMap.get(uId) || '—',
+            roleId: rId,
+            roleName: getFormatted(a, '_cra2f_applicationrolename_value') || roleMap.get(rId) || '—',
+            effectiveFrom: a.cra2f_effectivefrom ? String(a.cra2f_effectivefrom).slice(0, 10) : '',
+            effectiveTo: a.cra2f_effectiveto ? String(a.cra2f_effectiveto).slice(0, 10) : '',
+            isActive: a.cra2f_isactive !== false && a.cra2f_isactive !== 0,
+          };
+        })
+      );
+
+      setSelectedUserId((prev) => {
+        if (prev && mappedUsers.some((u) => u.id === prev)) return prev;
+        const xrm = (window as any)?.Xrm || (window as any)?.parent?.Xrm;
+        const ctxUser = xrm?.Utility?.getGlobalContext?.()?.userSettings;
+        const ctxName = (ctxUser?.userName || '').toLowerCase().trim();
+        const ctxId = normalizeGuid(ctxUser?.userId);
+        const match = mappedUsers.find(
+          (u) =>
+            u.isActive &&
+            ((ctxId && (normalizeGuid(u.dataverseUserId) === ctxId || u.id === ctxId)) ||
+              (ctxName && (u.displayName.toLowerCase() === ctxName || u.email.toLowerCase() === ctxName)))
+        );
+        if (ctxUser) return match?.id || '';
+        return mappedUsers.find((u) => u.isActive)?.id || '';
+      });
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to load administration data.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [dataApi, fetchAllRows]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const currentUser = useMemo(() => users.find((u) => u.id === selectedUserId) || null, [users, selectedUserId]);
+  const isAdmin = useMemo(() => {
+    if (!currentUser) return false;
+    return assignments.some((a) => a.userId === currentUser.id && a.isActive && a.roleName === 'Administrator');
+  }, [currentUser, assignments]);
+
+  const matchesFilter = useCallback(
+    (isActive: boolean, text: string) => {
+      if (statusFilter === 'ACTIVE' && !isActive) return false;
+      if (statusFilter === 'INACTIVE' && isActive) return false;
+      const q = searchText.trim().toLowerCase();
+      return !q || text.toLowerCase().includes(q);
+    },
+    [statusFilter, searchText]
+  );
+
+  const filteredUsers = useMemo(() => users.filter((u) => matchesFilter(u.isActive, `${u.displayName} ${u.email} ${u.lanId} ${u.departmentName}`)), [users, matchesFilter]);
+  const filteredRoles = useMemo(() => roles.filter((r) => matchesFilter(r.isActive, `${r.name} ${r.description}`)), [roles, matchesFilter]);
+  const filteredAssigns = useMemo(() => assignments.filter((a) => matchesFilter(a.isActive, `${a.name} ${a.userName} ${a.roleName}`)), [assignments, matchesFilter]);
+  const filteredDepts = useMemo(() => departments.filter((d) => matchesFilter(d.isActive, `${d.name} ${d.code}`)), [departments, matchesFilter]);
+
+  const saveUser = async () => {
+    if (!dataApi || !uName.trim() || !uEmail.trim() || !uDvId.trim() || !uLanId.trim()) {
+      setErrorMsg('Display Name, Email, Dataverse User ID, and Network ID are required.');
+      return;
+    }
+    setIsSaving(true); setErrorMsg(''); setSuccessMsg('');
+    try {
+      const payload: Record<string, any> = {
+        cra2f_displayname: uName.trim(),
+        cra2f_email: uEmail.trim(),
+        cra2f_dataverseuserid: uDvId.trim(),
+        cra2f_lanid: uLanId.trim(),
+        cra2f_isactive: uActive,
+      };
+      if (uDeptId) payload._cra2f_departmentname_value = `/cra2f_departments(${uDeptId})`;
+      if (editingUser) await dataApi.updateRow('cra2f_applicationusers', editingUser.id, payload);
+      else await dataApi.createRow('cra2f_applicationusers', payload);
+      setUserDialogOpen(false);
+      setSuccessMsg(`${editingUser ? 'Updated' : 'Created'} user "${uName.trim()}".`);
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to save user.'); }
+    finally { setIsSaving(false); }
+  };
+
+  const saveRole = async () => {
+    if (!dataApi || !rName.trim()) { setErrorMsg('Role Name is required.'); return; }
+    setIsSaving(true); setErrorMsg(''); setSuccessMsg('');
+    try {
+      const payload = { cra2f_applicationrolename: rName.trim(), cra2f_description: rDesc.trim() || null, cra2f_isactive: rActive };
+      if (editingRole) await dataApi.updateRow('cra2f_applicationroles', editingRole.id, payload);
+      else await dataApi.createRow('cra2f_applicationroles', payload);
+      setRoleDialogOpen(false);
+      setSuccessMsg(`${editingRole ? 'Updated' : 'Created'} role "${rName.trim()}".`);
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to save role.'); }
+    finally { setIsSaving(false); }
+  };
+
+  const saveAssignment = async () => {
+    if (!dataApi || !aUserId || !aRoleId) { setErrorMsg('User and Role are required.'); return; }
+    setIsSaving(true); setErrorMsg(''); setSuccessMsg('');
+    try {
+      const uNameLbl = users.find((u) => u.id === aUserId)?.displayName || 'User';
+      const rNameLbl = roles.find((r) => r.id === aRoleId)?.name || 'Role';
+      const payload: Record<string, any> = {
+        cra2f_assignmentname: `${uNameLbl} - ${rNameLbl}`,
+        cra2f_isactive: aActive,
+        _cra2f_displayname_value: `/cra2f_applicationusers(${aUserId})`,
+        _cra2f_applicationrolename_value: `/cra2f_applicationroles(${aRoleId})`,
+        cra2f_effectivefrom: aFrom ? new Date(aFrom).toISOString() : null,
+        cra2f_effectiveto: aTo ? new Date(aTo).toISOString() : null,
+      };
+      if (editingAssign) await dataApi.updateRow('cra2f_userroleassignments', editingAssign.id, payload);
+      else await dataApi.createRow('cra2f_userroleassignments', payload);
+      setAssignDialogOpen(false);
+      setSuccessMsg(`Saved assignment "${uNameLbl} - ${rNameLbl}".`);
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to save role assignment.'); }
+    finally { setIsSaving(false); }
+  };
+
+  const saveDepartment = async () => {
+    if (!dataApi || !dName.trim()) { setErrorMsg('Department Name is required.'); return; }
+    setIsSaving(true); setErrorMsg(''); setSuccessMsg('');
+    try {
+      const payload = { cra2f_departmentname: dName.trim(), cra2f_departmentcode: dCode.trim() || null, cra2f_isactive: dActive };
+      if (editingDept) await dataApi.updateRow('cra2f_departments', editingDept.id, payload);
+      else await dataApi.createRow('cra2f_departments', payload);
+      setDeptDialogOpen(false);
+      setSuccessMsg(`${editingDept ? 'Updated' : 'Created'} department "${dName.trim()}".`);
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to save department.'); }
+    finally { setIsSaving(false); }
+  };
+
+  const toggleActive = async (table: string, id: string, currentActive: boolean) => {
+    if (!dataApi) return;
+    setIsSaving(true); setErrorMsg('');
+    try { await dataApi.updateRow(table, id, { cra2f_isactive: !currentActive }); await loadData(); }
+    catch (err: any) { setErrorMsg(err?.message || 'Failed to update status.'); }
+    finally { setIsSaving(false); }
+  };
+
+  const handleTopNav = (target: 'home' | 'myReviews' | 'allReviews' | 'models' | 'admin5B' | 'admin5C') => {
+    setNoticeMsg('');
+    const map: Record<string, { id: string; sec?: string }> = {
+      home: { id: PAGE_IDS.homeAndMyReviews, sec: 'home' },
+      myReviews: { id: PAGE_IDS.homeAndMyReviews, sec: 'myReviews' },
+      allReviews: { id: PAGE_IDS.allReviews },
+      models: { id: PAGE_IDS.modelInventory },
+      admin5B: { id: PAGE_IDS.adminModelConfig },
+      admin5C: { id: PAGE_IDS.adminQuestionnaire },
+    };
+    const cfg = map[target];
+    if (!navigateToGenPage(cfg.id, { data: { ...(cfg.sec ? { screen: cfg.sec } : {}), activeUserId: currentUser?.id } })) {
+      setNoticeMsg('Configure the target Generative Page GUID in PAGE_IDS at the top of this file or use the MDA Sitemap.');
+    }
+  };
+
+  return (
+    <div className={styles.root}>
+      <header className={styles.topHeader}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          {LOGO_WEBRESOURCE ? (
+            <img src={LOGO_WEBRESOURCE} alt="MRM Logo" style={{ height: 32, objectFit: 'contain' }} />
+          ) : (
+            <div className={styles.logoMark}>MRM</div>
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
+              MRM - Model Annual Review Management System
+            </Text>
+            <Badge appearance="filled" color="brand" size="large">
+              Administration
+            </Badge>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <Avatar name={currentUser?.displayName || 'Admin'} size={32} color="brand" />
+          <Text size={200} weight="semibold">{currentUser?.displayName || 'Signed-in User'}</Text>
+        </div>
+      </header>
+
+      <nav className={styles.subNavBar} aria-label="MRM primary navigation">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <button type="button" className={styles.navBtn} onClick={() => handleTopNav('home')}><HomeRegular /> Home</button>
+          <button type="button" className={styles.navBtn} onClick={() => handleTopNav('myReviews')}><DocumentTextRegular /> My Reviews</button>
+          <button type="button" className={styles.navBtn} onClick={() => handleTopNav('allReviews')}><AppsListRegular /> All Reviews</button>
+          <button type="button" className={styles.navBtn} onClick={() => handleTopNav('models')}><ShieldCheckmarkRegular /> Model Inventory</button>
+          <button type="button" className={mergeClasses(styles.navBtn, styles.navBtnActive)} onClick={() => setSection('hub')}><SettingsRegular /> Administration</button>
+        </div>
+        <Button size="small" appearance="subtle" icon={<ArrowClockwiseRegular />} onClick={loadData} style={{ color: BRAND.white }}>Refresh</Button>
+      </nav>
+
+      <main className={styles.contentArea}>
+        {errorMsg && <MessageBar intent="error"><MessageBarBody><MessageBarTitle>Error</MessageBarTitle>{errorMsg}</MessageBarBody></MessageBar>}
+        {successMsg && <MessageBar intent="success"><MessageBarBody>{successMsg}</MessageBarBody></MessageBar>}
+        {noticeMsg && <MessageBar intent="info"><MessageBarBody>{noticeMsg}</MessageBarBody></MessageBar>}
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <Text size={600} weight="bold" style={{ color: BRAND.navy, display: 'block' }}>Administration</Text>
+            <Text size={300} style={{ color: BRAND.muted }}>Manage application users, role assignments, departments, and system configuration</Text>
+          </div>
+          <TabList selectedValue={section} onTabSelect={(_, d) => setSection(d.value as any)}>
+            <Tab value="hub">Admin Home</Tab>
+            <Tab value="usersRoles">Users &amp; Roles</Tab>
+            <Tab value="departments">Departments</Tab>
+          </TabList>
+        </div>
+
+        {isLoading ? (
+          <div style={{ padding: 64, display: 'flex', justifyContent: 'center', alignItems: 'center', gap: 12 }}>
+            <Spinner size="medium" /><Text>Loading Administration...</Text>
+          </div>
+        ) : !isAdmin && users.length > 0 ? (
+          <Card className={styles.surfaceCard}>
+            <div style={{ padding: 28, textAlign: 'center', display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 8 }}>
+              <WarningRegular style={{ fontSize: 36, color: BRAND.warning }} />
+              <Text weight="bold" size={400}>Administrator Role Required</Text>
+              <Text size={200} style={{ color: BRAND.muted }}>Only users assigned the Administrator role can modify MRM reference data and user permissions.</Text>
+            </div>
+          </Card>
+        ) : section === 'hub' ? (
+          <Card className={styles.surfaceCard}>
+            <Text weight="bold" size={400} style={{ color: BRAND.navy }}>Administration Modules</Text>
+            <div className={styles.hubGrid}>
+              <div className={styles.hubTile} onClick={() => { setSection('usersRoles'); setUsersSubTab('users'); }}>
+                <PeopleRegular style={{ fontSize: 28, color: BRAND.blue }} />
+                <Text weight="bold">Users &amp; Roles</Text>
+                <Text size={200} style={{ color: BRAND.muted }}>{users.length} Users • {roles.length} Roles • {assignments.length} Assignments</Text>
+              </div>
+              <div className={styles.hubTile} onClick={() => setSection('departments')}>
+                <ShieldCheckmarkRegular style={{ fontSize: 28, color: BRAND.blue }} />
+                <Text weight="bold">Departments</Text>
+                <Text size={200} style={{ color: BRAND.muted }}>{departments.length} Configured Departments</Text>
+              </div>
+              <div className={styles.hubTile} onClick={() => handleTopNav('admin5B')}>
+                <AppsListRegular style={{ fontSize: 28, color: BRAND.blue }} />
+                <Text weight="bold">Model Types &amp; Categories</Text>
+                <Text size={200} style={{ color: BRAND.muted }}>Opens Page 5B — Model Configuration</Text>
+              </div>
+              <div className={styles.hubTile} onClick={() => handleTopNav('models')}>
+                <ShieldCheckmarkRegular style={{ fontSize: 28, color: BRAND.blue }} />
+                <Text weight="bold">Models &amp; Participants</Text>
+                <Text size={200} style={{ color: BRAND.muted }}>Opens Model Inventory Management</Text>
+              </div>
+              <div className={styles.hubTile} onClick={() => handleTopNav('admin5C')}>
+                <DocumentTextRegular style={{ fontSize: 28, color: BRAND.blue }} />
+                <Text weight="bold">Question Categories &amp; Questions</Text>
+                <Text size={200} style={{ color: BRAND.muted }}>Opens Page 5C — Questionnaire Config</Text>
+              </div>
+              <div className={styles.hubTile} onClick={() => handleTopNav('admin5C')}>
+                <CheckmarkCircleRegular style={{ fontSize: 28, color: BRAND.blue }} />
+                <Text weight="bold">Response Choices &amp; Tier Applicability</Text>
+                <Text size={200} style={{ color: BRAND.muted }}>Opens Page 5C — Choices &amp; Tier Matrix</Text>
+              </div>
+            </div>
+          </Card>
+        ) : section === 'usersRoles' ? (
+          <Card className={styles.surfaceCard}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <TabList selectedValue={usersSubTab} onTabSelect={(_, d) => setUsersSubTab(d.value as any)}>
+                <Tab value="users">Application Users ({users.length})</Tab>
+                <Tab value="roles">Application Roles ({roles.length})</Tab>
+                <Tab value="assignments">User Role Assignments ({assignments.length})</Tab>
+              </TabList>
+              <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', alignItems: 'center' }}>
+                <Input contentBefore={<SearchRegular />} placeholder="Search..." value={searchText} onChange={(_, d) => setSearchText(d.value)} style={{ width: 220 }} />
+                <Select value={statusFilter} onChange={(_, d) => setStatusFilter(d.value as any)}>
+                  <option value="ALL">All Statuses</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option>
+                </Select>
+                {usersSubTab === 'users' && (
+                  <Button appearance="primary" icon={<AddRegular />} onClick={() => {
+                    setEditingUser(null); setUName(''); setUEmail(''); setUDvId(''); setULanId(''); setUDeptId(departments[0]?.id || ''); setUActive(true); setUserDialogOpen(true);
+                  }}>Add User</Button>
+                )}
+                {usersSubTab === 'roles' && (
+                  <Button appearance="primary" icon={<AddRegular />} onClick={() => {
+                    setEditingRole(null); setRName(''); setRDesc(''); setRActive(true); setRoleDialogOpen(true);
+                  }}>Add Role</Button>
+                )}
+                {usersSubTab === 'assignments' && (
+                  <Button appearance="primary" icon={<AddRegular />} onClick={() => {
+                    setEditingAssign(null); setAUserId(users[0]?.id || ''); setARoleId(roles[0]?.id || ''); setAFrom(new Date().toISOString().slice(0, 10)); setATo(''); setAActive(true); setAssignDialogOpen(true);
+                  }}>Assign Role</Button>
+                )}
+              </div>
+            </div>
+
+            {usersSubTab === 'users' && (
+              <div style={{ overflowX: 'auto', width: '100%' }}>
+                <div className={mergeClasses(styles.userRow, styles.tableHeader)}>
+                  <span>Display Name</span><span>Email</span><span>Network ID</span><span>Department</span><span>Status</span><span>Actions</span>
+                </div>
+                {filteredUsers.map((u) => (
+                  <div key={u.id} className={styles.userRow}>
+                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}><Avatar name={u.displayName} size={26} color="brand" /><Text weight="semibold">{u.displayName}</Text></div>
+                    <Text size={200}>{u.email}</Text>
+                    <Text size={200}>{u.lanId}</Text>
+                    <Text size={200}>{u.departmentName}</Text>
+                    <Badge appearance="tint" color={u.isActive ? 'success' : 'danger'} style={GRID_BADGE_STYLE}>{u.isActive ? 'Active' : 'Inactive'}</Badge>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <Button size="small" appearance="subtle" icon={<EditRegular />} onClick={() => {
+                        setEditingUser(u); setUName(u.displayName); setUEmail(u.email); setUDvId(u.dataverseUserId); setULanId(u.lanId); setUDeptId(u.departmentId); setUActive(u.isActive); setUserDialogOpen(true);
+                      }}>Edit</Button>
+                      <Button size="small" appearance="outline" disabled={isSaving} onClick={() => toggleActive('cra2f_applicationusers', u.id, u.isActive)}>{u.isActive ? 'Deactivate' : 'Activate'}</Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {usersSubTab === 'roles' && (
+              <div style={{ overflowX: 'auto', width: '100%' }}>
+                <div className={mergeClasses(styles.roleRow, styles.tableHeader)}><span>Role Name</span><span>Description</span><span>Status</span><span>Actions</span></div>
+                {filteredRoles.map((r) => (
+                  <div key={r.id} className={styles.roleRow}>
+                    <Text weight="semibold">{r.name}</Text>
+                    <Text size={200}>{r.description || '—'}</Text>
+                    <Badge appearance="tint" color={r.isActive ? 'success' : 'danger'} style={GRID_BADGE_STYLE}>{r.isActive ? 'Active' : 'Inactive'}</Badge>
+                    <Button size="small" appearance="subtle" icon={<EditRegular />} onClick={() => {
+                      setEditingRole(r); setRName(r.name); setRDesc(r.description); setRActive(r.isActive); setRoleDialogOpen(true);
+                    }}>Edit</Button>
+                  </div>
+                ))}
+              </div>
+            )}
+
+            {usersSubTab === 'assignments' && (
+              <div style={{ overflowX: 'auto', width: '100%' }}>
+                <div className={mergeClasses(styles.assignRow, styles.tableHeader)}>
+                  <span>User</span><span>Application Role</span><span>Effective From</span><span>Effective To</span><span>Status</span><span>Actions</span>
+                </div>
+                {filteredAssigns.map((a) => (
+                  <div key={a.id} className={styles.assignRow}>
+                    <Text weight="semibold">{a.userName}</Text>
+                    <Badge appearance="tint" color="brand" style={GRID_BADGE_STYLE}>{a.roleName}</Badge>
+                    <Text size={200}>{formatDateShort(a.effectiveFrom)}</Text>
+                    <Text size={200}>{formatDateShort(a.effectiveTo)}</Text>
+                    <Badge appearance="tint" color={a.isActive ? 'success' : 'danger'} style={GRID_BADGE_STYLE}>{a.isActive ? 'Active' : 'Inactive'}</Badge>
+                    <div style={{ display: 'flex', gap: 6 }}>
+                      <Button size="small" appearance="subtle" icon={<EditRegular />} onClick={() => {
+                        setEditingAssign(a); setAUserId(a.userId); setARoleId(a.roleId); setAFrom(a.effectiveFrom); setATo(a.effectiveTo); setAActive(a.isActive); setAssignDialogOpen(true);
+                      }}>Edit</Button>
+                      <Button size="small" appearance="outline" disabled={isSaving} onClick={() => toggleActive('cra2f_userroleassignments', a.id, a.isActive)}>{a.isActive ? 'Deactivate' : 'Activate'}</Button>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </Card>
+        ) : (
+          <Card className={styles.surfaceCard}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
+                <Input contentBefore={<SearchRegular />} placeholder="Search departments..." value={searchText} onChange={(_, d) => setSearchText(d.value)} style={{ width: 240 }} />
+                <Select value={statusFilter} onChange={(_, d) => setStatusFilter(d.value as any)}>
+                  <option value="ALL">All</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option>
+                </Select>
+              </div>
+              <Button appearance="primary" icon={<AddRegular />} onClick={() => {
+                setEditingDept(null); setDName(''); setDCode(''); setDActive(true); setDeptDialogOpen(true);
+              }}>Add Department</Button>
+            </div>
+            <div style={{ overflowX: 'auto', width: '100%' }}>
+              <div className={mergeClasses(styles.deptRow, styles.tableHeader)}><span>Department Name</span><span>Code</span><span>Status</span><span>Actions</span></div>
+              {filteredDepts.map((d) => (
+                <div key={d.id} className={styles.deptRow}>
+                  <Text weight="semibold">{d.name}</Text>
+                  <Badge appearance="outline" color="informative" style={GRID_BADGE_STYLE}>{d.code || '—'}</Badge>
+                  <Badge appearance="tint" color={d.isActive ? 'success' : 'danger'} style={GRID_BADGE_STYLE}>{d.isActive ? 'Active' : 'Inactive'}</Badge>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <Button size="small" appearance="subtle" icon={<EditRegular />} onClick={() => {
+                      setEditingDept(d); setDName(d.name); setDCode(d.code); setDActive(d.isActive); setDeptDialogOpen(true);
+                    }}>Edit</Button>
+                    <Button size="small" appearance="outline" disabled={isSaving} onClick={() => toggleActive('cra2f_departments', d.id, d.isActive)}>{d.isActive ? 'Deactivate' : 'Activate'}</Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </Card>
+        )}
+      </main>
+
+      <Dialog open={userDialogOpen} onOpenChange={(_, d) => setUserDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 520 }}>
+          <DialogBody>
+            <DialogTitle action={<Button appearance="subtle" icon={<DismissRegular />} aria-label="Close" onClick={() => setUserDialogOpen(false)} />}>{editingUser ? 'Edit Application User' : 'Add Application User'}</DialogTitle>
+            <DialogContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+                <Field label="Display Name" required><Input value={uName} onChange={(_, d) => setUName(d.value)} /></Field>
+                <Field label="Email" required><Input type="email" value={uEmail} onChange={(_, d) => setUEmail(d.value)} /></Field>
+                <div className={styles.twoCol}>
+                  <Field label="Dataverse User ID" required><Input value={uDvId} onChange={(_, d) => setUDvId(d.value)} /></Field>
+                  <Field label="Network ID" required><Input value={uLanId} onChange={(_, d) => setULanId(d.value)} /></Field>
+                </div>
+                <Field label="Department"><Select value={uDeptId} onChange={(_, d) => setUDeptId(d.value)}><option value="">-- Optional --</option>{departments.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}</Select></Field>
+                <Switch checked={uActive} onChange={(_, d) => setUActive(d.checked)} label={uActive ? 'Active' : 'Inactive'} />
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setUserDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+              <Button appearance="primary" onClick={saveUser} disabled={isSaving}>{isSaving ? 'Saving...' : 'Save User'}</Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+
+      <Dialog open={roleDialogOpen} onOpenChange={(_, d) => setRoleDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 460 }}>
+          <DialogBody>
+            <DialogTitle action={<Button appearance="subtle" icon={<DismissRegular />} aria-label="Close" onClick={() => setRoleDialogOpen(false)} />}>{editingRole ? 'Edit Role' : 'Add Role'}</DialogTitle>
+            <DialogContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+                <Field label="Role Name" required><Input value={rName} onChange={(_, d) => setRName(d.value)} /></Field>
+                <Field label="Description"><Textarea rows={2} value={rDesc} onChange={(_, d) => setRDesc(d.value)} /></Field>
+                <Switch checked={rActive} onChange={(_, d) => setRActive(d.checked)} label={rActive ? 'Active' : 'Inactive'} />
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setRoleDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+              <Button appearance="primary" onClick={saveRole} disabled={isSaving}>Save Role</Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+
+      <Dialog open={assignDialogOpen} onOpenChange={(_, d) => setAssignDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 480 }}>
+          <DialogBody>
+            <DialogTitle action={<Button appearance="subtle" icon={<DismissRegular />} aria-label="Close" onClick={() => setAssignDialogOpen(false)} />}>{editingAssign ? 'Edit Role Assignment' : 'Assign Role to User'}</DialogTitle>
+            <DialogContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+                <Field label="Application User" required><Select value={aUserId} onChange={(_, d) => setAUserId(d.value)}>{users.map((u) => <option key={u.id} value={u.id}>{u.displayName}</option>)}</Select></Field>
+                <Field label="Application Role" required><Select value={aRoleId} onChange={(_, d) => setARoleId(d.value)}>{roles.map((r) => <option key={r.id} value={r.id}>{r.name}</option>)}</Select></Field>
+                <div className={styles.twoCol}>
+                  <Field label="Effective From"><Input type="date" value={aFrom} onChange={(_, d) => setAFrom(d.value)} /></Field>
+                  <Field label="Effective To"><Input type="date" value={aTo} onChange={(_, d) => setATo(d.value)} /></Field>
+                </div>
+                <Switch checked={aActive} onChange={(_, d) => setAActive(d.checked)} label={aActive ? 'Active' : 'Inactive'} />
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setAssignDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+              <Button appearance="primary" onClick={saveAssignment} disabled={isSaving}>Save Assignment</Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+
+      <Dialog open={deptDialogOpen} onOpenChange={(_, d) => setDeptDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 440 }}>
+          <DialogBody>
+            <DialogTitle action={<Button appearance="subtle" icon={<DismissRegular />} aria-label="Close" onClick={() => setDeptDialogOpen(false)} />}>{editingDept ? 'Edit Department' : 'Add Department'}</DialogTitle>
+            <DialogContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+                <Field label="Department Name" required><Input value={dName} onChange={(_, d) => setDName(d.value)} /></Field>
+                <Field label="Department Code"><Input value={dCode} onChange={(_, d) => setDCode(d.value)} placeholder="e.g. MRM, CR, FIN" /></Field>
+                <Switch checked={dActive} onChange={(_, d) => setDActive(d.checked)} label={dActive ? 'Active' : 'Inactive'} />
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setDeptDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+              <Button appearance="primary" onClick={saveDepartment} disabled={isSaving}>Save Department</Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+
+      <footer className={styles.footer}>
+        <span>© {new Date().getFullYear()} First Citizens India | Model Risk Management</span>
+      </footer>
+    </div>
+  );
+}
+
+const GeneratedComponent = (props: PageProps) => (
+  <PageErrorBoundary><AdminUsersAndDeptsBody {...props} /></PageErrorBoundary>
+);
+
+export default GeneratedComponent;

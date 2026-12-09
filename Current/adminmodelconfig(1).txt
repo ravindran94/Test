@@ -1,0 +1,700 @@
+import * as React from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import {
+  Avatar,
+  Badge,
+  Button,
+  Card,
+  Dialog,
+  DialogActions,
+  DialogBody,
+  DialogContent,
+  DialogSurface,
+  DialogTitle,
+  Field,
+  Input,
+  MessageBar,
+  MessageBarBody,
+  MessageBarTitle,
+  Select,
+  Spinner,
+  Switch,
+  Tab,
+  TabList,
+  Text,
+  Textarea,
+  makeStyles,
+  mergeClasses,
+} from '@fluentui/react-components';
+import {
+  AddRegular,
+  AppsListRegular,
+  ArrowClockwiseRegular,
+  ArrowLeftRegular,
+  DismissRegular,
+  DocumentTextRegular,
+  EditRegular,
+  HomeRegular,
+  OpenRegular,
+  SearchRegular,
+  SettingsRegular,
+  ShieldCheckmarkRegular,
+} from '@fluentui/react-icons';
+
+const LOGO_WEBRESOURCE = '';
+
+const PAGE_IDS = {
+  homeAndMyReviews: '',
+  allReviews: '',
+  modelInventory: '',
+  adminHub: '',
+  adminQuestionnaire: '',
+};
+
+const BRAND = {
+  navy: '#003B71',
+  blue: '#005EB8',
+  lightBlue: '#EAF4FB',
+  border: '#D5E3EF',
+  text: '#1F2937',
+  muted: '#64748B',
+  success: '#107C10',
+  warning: '#D97706',
+  danger: '#C50F1F',
+  white: '#FFFFFF',
+};
+
+const GRID_BADGE_STYLE: React.CSSProperties = {
+  height: 'auto',
+  minHeight: '22px',
+  paddingTop: '3px',
+  paddingBottom: '3px',
+  lineHeight: '14px',
+  whiteSpace: 'normal',
+  wordBreak: 'break-word',
+  textAlign: 'center',
+  width: 'fit-content',
+  maxWidth: '100%',
+};
+
+interface QueryTableOptions {
+  select?: string[];
+  filter?: string;
+  orderBy?: string;
+  pageSize?: number;
+}
+interface QueryTableResult {
+  rows: Record<string, any>[];
+  hasMoreRows?: boolean;
+  loadMoreRows?: () => Promise<QueryTableResult>;
+}
+interface DataApi {
+  queryTable: (tableName: string, options?: QueryTableOptions) => Promise<QueryTableResult>;
+  createRow: (tableName: string, data: Record<string, any>) => Promise<any>;
+  updateRow: (tableName: string, id: string, data: Record<string, any>) => Promise<any>;
+}
+interface PageProps {
+  dataApi?: DataApi;
+  pageInput?: { recordId?: string; entityName?: string; data?: Record<string, unknown> };
+}
+
+interface LookupConfigItem {
+  id: string;
+  name: string;
+  description: string;
+  isActive: boolean;
+  usageCount: number;
+}
+interface ModelOverview {
+  id: string;
+  inventoryId: string;
+  name: string;
+  tierLabel: string;
+  typeId: string;
+  typeName: string;
+  categoryId: string;
+  categoryName: string;
+  departmentName: string;
+  ownerName: string;
+  isActive: boolean;
+}
+
+function normalizeGuid(val: unknown): string {
+  if (val === undefined || val === null) return '';
+  const s = String(val).trim();
+  const match = s.match(/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}/i);
+  return match ? match[0].toLowerCase() : s.replace(/[{}]/g, '').toLowerCase();
+}
+function getFormatted(row: Record<string, any>, field: string): string {
+  const f = row?.[`${field}@OData.Community.Display.V1.FormattedValue`];
+  if (f !== undefined && f !== null && String(f).trim() !== '') return String(f);
+  const v = row?.[field];
+  return v !== undefined && v !== null ? String(v) : '';
+}
+function navigateToGenPage(
+  pageId: string,
+  params?: { entityName?: string; recordId?: string; data?: Record<string, unknown> }
+) {
+  const xrm = (window as any)?.Xrm || (window as any)?.parent?.Xrm;
+  if (xrm?.Navigation?.navigateTo && pageId) {
+    xrm.Navigation.navigateTo(
+      {
+        pageType: 'generative',
+        pageId,
+        ...(params?.entityName ? { entityName: params.entityName } : {}),
+        ...(params?.recordId ? { recordId: params.recordId } : {}),
+        ...(params?.data ? { data: params.data } : {}),
+      },
+      { target: 1 }
+    ).catch((e: unknown) => console.error('Navigation error:', e));
+    return true;
+  }
+  return false;
+}
+
+const useStyles = makeStyles({
+  root: {
+    height: '100%',
+    overflowY: 'auto',
+    boxSizing: 'border-box',
+    backgroundColor: BRAND.lightBlue,
+    color: BRAND.text,
+    display: 'flex',
+    flexDirection: 'column',
+  },
+  topHeader: {
+    backgroundColor: BRAND.white,
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: BRAND.border,
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+    position: 'sticky',
+    top: '0px',
+    zIndex: 20,
+  },
+  logoMark: {
+    height: '32px',
+    borderRadius: '6px',
+    backgroundColor: BRAND.navy,
+    color: BRAND.white,
+    paddingLeft: '10px',
+    paddingRight: '10px',
+    display: 'flex',
+    alignItems: 'center',
+    fontWeight: 700,
+    fontSize: '14px',
+  },
+  subNavBar: {
+    backgroundColor: BRAND.navy,
+    color: BRAND.white,
+    paddingTop: '6px',
+    paddingBottom: '6px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: '12px',
+  },
+  navBtn: {
+    color: BRAND.white,
+    backgroundColor: 'transparent',
+    borderWidth: '0px',
+    borderRadius: '6px',
+    paddingTop: '7px',
+    paddingBottom: '7px',
+    paddingLeft: '12px',
+    paddingRight: '12px',
+    cursor: 'pointer',
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: '6px',
+    fontSize: '13px',
+    fontWeight: 600,
+    ':hover': {
+      backgroundColor: 'rgba(255,255,255,0.14)',
+    },
+  },
+  navBtnActive: {
+    backgroundColor: BRAND.blue,
+  },
+  contentArea: {
+    paddingTop: '20px',
+    paddingBottom: '28px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '16px',
+    flex: '1 1 auto',
+    maxWidth: '1600px',
+    width: '100%',
+    marginLeft: 'auto',
+    marginRight: 'auto',
+    boxSizing: 'border-box',
+  },
+  surfaceCard: {
+    minWidth: 0,
+    backgroundColor: BRAND.white,
+    borderRadius: '8px',
+    paddingTop: '16px',
+    paddingBottom: '16px',
+    paddingLeft: '18px',
+    paddingRight: '18px',
+    borderWidth: '1px',
+    borderStyle: 'solid',
+    borderColor: BRAND.border,
+    boxShadow: 'none',
+    display: 'flex',
+    flexDirection: 'column',
+    gap: '14px',
+  },
+  configRow: {
+    display: 'grid',
+    gridTemplateColumns: '1.3fr 2fr 120px 90px 150px',
+    alignItems: 'center',
+    gap: '10px',
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#EEF4FA',
+    minWidth: '680px',
+  },
+  modelRow: {
+    display: 'grid',
+    gridTemplateColumns: '110px minmax(170px, 1.6fr) 80px 120px 120px 120px 120px 85px',
+    alignItems: 'center',
+    gap: '10px',
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    borderBottomWidth: '1px',
+    borderBottomStyle: 'solid',
+    borderBottomColor: '#EEF4FA',
+    minWidth: '880px',
+  },
+  tableHeader: {
+    fontSize: '11px',
+    fontWeight: 700,
+    color: BRAND.muted,
+    textTransform: 'uppercase',
+    borderBottomColor: BRAND.border,
+  },
+  footer: {
+    backgroundColor: BRAND.navy,
+    color: BRAND.white,
+    paddingTop: '10px',
+    paddingBottom: '10px',
+    paddingLeft: '24px',
+    paddingRight: '24px',
+    display: 'flex',
+    flexWrap: 'wrap',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    fontSize: '12px',
+  },
+});
+
+class PageErrorBoundary extends React.Component<
+  { children: React.ReactNode },
+  { hasError: boolean; message: string }
+> {
+  constructor(props: { children: React.ReactNode }) {
+    super(props);
+    this.state = { hasError: false, message: '' };
+  }
+  static getDerivedStateFromError(err: Error) {
+    return { hasError: true, message: err?.message || 'Unexpected error' };
+  }
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div style={{ padding: 24 }}>
+          <MessageBar intent="error">
+            <MessageBarBody>
+              <MessageBarTitle>Error</MessageBarTitle>
+              {this.state.message}
+            </MessageBarBody>
+          </MessageBar>
+        </div>
+      );
+    }
+    return this.props.children;
+  }
+}
+
+function AdminModelConfigBody(props: PageProps) {
+  const { dataApi, pageInput } = props;
+  const styles = useStyles();
+
+  const [isLoading, setIsLoading] = useState(true);
+  const [isSaving, setIsSaving] = useState(false);
+  const [errorMsg, setErrorMsg] = useState('');
+  const [successMsg, setSuccessMsg] = useState('');
+  const [noticeMsg, setNoticeMsg] = useState('');
+
+  const [activeTab, setActiveTab] = useState<'types' | 'categories' | 'models'>('types');
+  const [searchText, setSearchText] = useState('');
+  const [statusFilter, setStatusFilter] = useState<'ALL' | 'ACTIVE' | 'INACTIVE'>('ALL');
+
+  const [modelTypes, setModelTypes] = useState<LookupConfigItem[]>([]);
+  const [modelCategories, setModelCategories] = useState<LookupConfigItem[]>([]);
+  const [models, setModels] = useState<ModelOverview[]>([]);
+  const [activeUserName, setActiveUserName] = useState('Administrator');
+
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [dialogMode, setDialogMode] = useState<'type' | 'category'>('type');
+  const [editingItem, setEditingItem] = useState<LookupConfigItem | null>(null);
+  const [formName, setFormName] = useState('');
+  const [formDesc, setFormDesc] = useState('');
+  const [formActive, setFormActive] = useState(true);
+
+  const activeUserId = normalizeGuid(pageInput?.data?.activeUserId);
+
+  const fetchAllRows = useCallback(
+    async (tableName: string, options: QueryTableOptions): Promise<Record<string, any>[]> => {
+      if (!dataApi) return [];
+      let res = await dataApi.queryTable(tableName, { ...options, pageSize: options.pageSize || 500 });
+      const all = [...(res.rows || [])];
+      while (res.hasMoreRows && res.loadMoreRows) {
+        res = await res.loadMoreRows();
+        all.push(...(res.rows || []));
+      }
+      return all;
+    },
+    [dataApi]
+  );
+
+  const loadData = useCallback(async () => {
+    if (!dataApi) {
+      setErrorMsg('Dataverse dataApi is not available. Bind the 5 required tables.');
+      setIsLoading(false);
+      return;
+    }
+    setIsLoading(true);
+    setErrorMsg('');
+    try {
+      const [typeRows, catRows, modelRows, deptRows, userRows] = await Promise.all([
+        fetchAllRows('cra2f_modeltypes', {
+          select: ['cra2f_modeltypesid', 'cra2f_modeltypename', 'cra2f_description', 'cra2f_isactive'],
+          filter: 'statecode eq 0',
+          orderBy: 'cra2f_modeltypename asc',
+        }),
+        fetchAllRows('cra2f_modelcategories', {
+          select: ['cra2f_modelcategoriesid', 'cra2f_modelcategoryname', 'cra2f_description', 'cra2f_isactive'],
+          filter: 'statecode eq 0',
+          orderBy: 'cra2f_modelcategoryname asc',
+        }),
+        fetchAllRows('cra2f_models', {
+          select: ['cra2f_modelsid', 'cra2f_modelinventoryid', 'cra2f_modelname', 'cra2f_modeltier', '_cra2f_modeltypename_value', '_cra2f_modelcategoryname_value', '_cra2f_departmentname_value', '_cra2f_modelownername_value', 'cra2f_isactive'],
+          filter: 'statecode eq 0',
+          orderBy: 'cra2f_modelname asc',
+        }),
+        fetchAllRows('cra2f_departments', { select: ['cra2f_departmentsid', 'cra2f_departmentname'], filter: 'statecode eq 0' }),
+        fetchAllRows('cra2f_applicationusers', { select: ['cra2f_applicationusersid', 'cra2f_displayname', 'cra2f_email', 'cra2f_dataverseuserid', 'cra2f_isactive'], filter: 'statecode eq 0' }),
+      ]);
+
+      const deptMap = new Map(deptRows.map((d) => [normalizeGuid(d.cra2f_departmentsid), d.cra2f_departmentname || '—']));
+      const userMap = new Map(userRows.map((u) => [normalizeGuid(u.cra2f_applicationusersid), u.cra2f_displayname || '—']));
+
+      if (activeUserId && userMap.has(activeUserId)) {
+        setActiveUserName(userMap.get(activeUserId) || 'Administrator');
+      } else {
+        const xrm = (window as any)?.Xrm || (window as any)?.parent?.Xrm;
+        const ctxUser = xrm?.Utility?.getGlobalContext?.()?.userSettings;
+        const ctxName = (ctxUser?.userName || '').toLowerCase().trim();
+        const ctxId = normalizeGuid(ctxUser?.userId);
+        const match = userRows.find(
+          (u) =>
+            u.cra2f_isactive !== false &&
+            ((ctxId && (normalizeGuid(u.cra2f_dataverseuserid) === ctxId || normalizeGuid(u.cra2f_applicationusersid) === ctxId)) ||
+              (ctxName && ((u.cra2f_displayname || '').toLowerCase() === ctxName || (u.cra2f_email || '').toLowerCase() === ctxName)))
+        );
+        if (match?.cra2f_displayname) setActiveUserName(match.cra2f_displayname);
+      }
+
+      const typeUsage = new Map<string, number>();
+      const catUsage = new Map<string, number>();
+      modelRows.forEach((m) => {
+        const tId = normalizeGuid(m._cra2f_modeltypename_value);
+        const cId = normalizeGuid(m._cra2f_modelcategoryname_value);
+        if (tId) typeUsage.set(tId, (typeUsage.get(tId) || 0) + 1);
+        if (cId) catUsage.set(cId, (catUsage.get(cId) || 0) + 1);
+      });
+
+      const mappedTypes: LookupConfigItem[] = typeRows.map((r) => {
+        const id = normalizeGuid(r.cra2f_modeltypesid);
+        return {
+          id,
+          name: r.cra2f_modeltypename || '',
+          description: r.cra2f_description || '',
+          isActive: r.cra2f_isactive !== false && r.cra2f_isactive !== 0,
+          usageCount: typeUsage.get(id) || 0,
+        };
+      });
+      const mappedCats: LookupConfigItem[] = catRows.map((r) => {
+        const id = normalizeGuid(r.cra2f_modelcategoriesid);
+        return {
+          id,
+          name: r.cra2f_modelcategoryname || '',
+          description: r.cra2f_description || '',
+          isActive: r.cra2f_isactive !== false && r.cra2f_isactive !== 0,
+          usageCount: catUsage.get(id) || 0,
+        };
+      });
+      const typeMap = new Map(mappedTypes.map((t) => [t.id, t.name]));
+      const catMap = new Map(mappedCats.map((c) => [c.id, c.name]));
+
+      setModelTypes(mappedTypes);
+      setModelCategories(mappedCats);
+      setModels(
+        modelRows.map((m) => {
+          const tId = normalizeGuid(m._cra2f_modeltypename_value);
+          const cId = normalizeGuid(m._cra2f_modelcategoryname_value);
+          const dId = normalizeGuid(m._cra2f_departmentname_value);
+          const oId = normalizeGuid(m._cra2f_modelownername_value);
+          return {
+            id: normalizeGuid(m.cra2f_modelsid),
+            inventoryId: m.cra2f_modelinventoryid || '—',
+            name: m.cra2f_modelname || '',
+            tierLabel: getFormatted(m, 'cra2f_modeltier') || '—',
+            typeId: tId,
+            typeName: getFormatted(m, '_cra2f_modeltypename_value') || typeMap.get(tId) || '—',
+            categoryId: cId,
+            categoryName: getFormatted(m, '_cra2f_modelcategoryname_value') || catMap.get(cId) || '—',
+            departmentName: getFormatted(m, '_cra2f_departmentname_value') || deptMap.get(dId) || '—',
+            ownerName: getFormatted(m, '_cra2f_modelownername_value') || userMap.get(oId) || '—',
+            isActive: m.cra2f_isactive !== false && m.cra2f_isactive !== 0,
+          };
+        })
+      );
+    } catch (err: any) {
+      setErrorMsg(err?.message || 'Failed to load Model Configuration.');
+    } finally {
+      setIsLoading(false);
+    }
+  }, [dataApi, fetchAllRows, activeUserId]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  const filterFn = useCallback(
+    (isActive: boolean, text: string) => {
+      if (statusFilter === 'ACTIVE' && !isActive) return false;
+      if (statusFilter === 'INACTIVE' && isActive) return false;
+      const q = searchText.trim().toLowerCase();
+      return !q || text.toLowerCase().includes(q);
+    },
+    [statusFilter, searchText]
+  );
+
+  const filteredTypes = useMemo(() => modelTypes.filter((t) => filterFn(t.isActive, `${t.name} ${t.description}`)), [modelTypes, filterFn]);
+  const filteredCats = useMemo(() => modelCategories.filter((c) => filterFn(c.isActive, `${c.name} ${c.description}`)), [modelCategories, filterFn]);
+  const filteredModels = useMemo(() => models.filter((m) => filterFn(m.isActive, `${m.inventoryId} ${m.name} ${m.typeName} ${m.categoryName} ${m.departmentName}`)), [models, filterFn]);
+
+  const openModal = (mode: 'type' | 'category', item: LookupConfigItem | null) => {
+    setDialogMode(mode);
+    setEditingItem(item);
+    setFormName(item?.name || '');
+    setFormDesc(item?.description || '');
+    setFormActive(item ? item.isActive : true);
+    setDialogOpen(true);
+  };
+
+  const handleSave = async () => {
+    if (!dataApi || !formName.trim()) { setErrorMsg('Name is required.'); return; }
+    if (editingItem && !formActive && editingItem.usageCount > 0) {
+      setErrorMsg(`Cannot deactivate "${editingItem.name}" while ${editingItem.usageCount} model(s) still reference it.`);
+      return;
+    }
+    setIsSaving(true); setErrorMsg(''); setSuccessMsg('');
+    try {
+      if (dialogMode === 'type') {
+        const payload = { cra2f_modeltypename: formName.trim(), cra2f_description: formDesc.trim() || null, cra2f_isactive: formActive };
+        if (editingItem) await dataApi.updateRow('cra2f_modeltypes', editingItem.id, payload);
+        else await dataApi.createRow('cra2f_modeltypes', payload);
+      } else {
+        const payload = { cra2f_modelcategoryname: formName.trim(), cra2f_description: formDesc.trim() || null, cra2f_isactive: formActive };
+        if (editingItem) await dataApi.updateRow('cra2f_modelcategories', editingItem.id, payload);
+        else await dataApi.createRow('cra2f_modelcategories', payload);
+      }
+      setDialogOpen(false);
+      setSuccessMsg(`Saved ${dialogMode === 'type' ? 'Model Type' : 'Model Category'} "${formName.trim()}".`);
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to save configuration.'); }
+    finally { setIsSaving(false); }
+  };
+
+  const toggleItemActive = async (mode: 'type' | 'category', item: LookupConfigItem) => {
+    if (!dataApi) return;
+    if (item.isActive && item.usageCount > 0) {
+      setErrorMsg(`Cannot deactivate "${item.name}" — referenced by ${item.usageCount} model(s).`);
+      return;
+    }
+    setIsSaving(true); setErrorMsg('');
+    try {
+      await dataApi.updateRow(mode === 'type' ? 'cra2f_modeltypes' : 'cra2f_modelcategories', item.id, { cra2f_isactive: !item.isActive });
+      await loadData();
+    } catch (err: any) { setErrorMsg(err?.message || 'Failed to update status.'); }
+    finally { setIsSaving(false); }
+  };
+
+  const handleNav = (pageId: string, label: string, data?: Record<string, unknown>) => {
+    setNoticeMsg('');
+    if (!navigateToGenPage(pageId, { data: { ...data, activeUserId } })) {
+      setNoticeMsg(`Configure ${label} GUID in PAGE_IDS at the top of this file.`);
+    }
+  };
+
+  return (
+    <div className={styles.root}>
+      <header className={styles.topHeader}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          {LOGO_WEBRESOURCE ? (
+            <img src={LOGO_WEBRESOURCE} alt="MRM Logo" style={{ height: 32, objectFit: 'contain' }} />
+          ) : (
+            <div className={styles.logoMark}>MRM</div>
+          )}
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+            <Text weight="bold" size={400} style={{ color: BRAND.navy }}>
+              MRM - Model Annual Review Management System
+            </Text>
+            <Badge appearance="filled" color="brand" size="large">
+              Admin — Model Configuration
+            </Badge>
+          </div>
+        </div>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+          <Button size="small" appearance="secondary" icon={<ArrowLeftRegular />} onClick={() => handleNav(PAGE_IDS.adminHub, 'Page 5A (Admin Hub)')}>Admin Home</Button>
+          <Avatar name={activeUserName} size={30} color="brand" />
+        </div>
+      </header>
+
+      <nav className={styles.subNavBar} aria-label="MRM primary navigation">
+        <div style={{ display: 'flex', alignItems: 'center', gap: 6, flexWrap: 'wrap' }}>
+          <button type="button" className={styles.navBtn} onClick={() => handleNav(PAGE_IDS.homeAndMyReviews, 'Page 1 (Home)', { screen: 'home' })}><HomeRegular /> Home</button>
+          <button type="button" className={styles.navBtn} onClick={() => handleNav(PAGE_IDS.allReviews, 'Page 2 (All Reviews)')}><AppsListRegular /> All Reviews</button>
+          <button type="button" className={styles.navBtn} onClick={() => handleNav(PAGE_IDS.modelInventory, 'Page 3 (Model Inventory)')}><ShieldCheckmarkRegular /> Model Inventory</button>
+          <button type="button" className={mergeClasses(styles.navBtn, styles.navBtnActive)}><SettingsRegular /> Model Config (5B)</button>
+          <button type="button" className={styles.navBtn} onClick={() => handleNav(PAGE_IDS.adminQuestionnaire, 'Page 5C (Questionnaire)')}><DocumentTextRegular /> Questionnaire Config (5C)</button>
+        </div>
+        <Button size="small" appearance="subtle" icon={<ArrowClockwiseRegular />} onClick={loadData} style={{ color: BRAND.white }}>Refresh</Button>
+      </nav>
+
+      <main className={styles.contentArea}>
+        {errorMsg && <MessageBar intent="error"><MessageBarBody><MessageBarTitle>Error</MessageBarTitle>{errorMsg}</MessageBarBody></MessageBar>}
+        {successMsg && <MessageBar intent="success"><MessageBarBody>{successMsg}</MessageBarBody></MessageBar>}
+        {noticeMsg && <MessageBar intent="info"><MessageBarBody>{noticeMsg}</MessageBarBody></MessageBar>}
+
+        <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexWrap: 'wrap', gap: 10 }}>
+          <div>
+            <Text size={600} weight="bold" style={{ color: BRAND.navy, display: 'block' }}>Model Configuration</Text>
+            <Text size={300} style={{ color: BRAND.muted }}>Maintain Model Types, Model Categories, and review active Model assignments</Text>
+          </div>
+          <TabList selectedValue={activeTab} onTabSelect={(_, d) => setActiveTab(d.value as any)}>
+            <Tab value="types">Model Types ({modelTypes.length})</Tab>
+            <Tab value="categories">Model Categories ({modelCategories.length})</Tab>
+            <Tab value="models">Models ({models.length})</Tab>
+          </TabList>
+        </div>
+
+        <Card className={styles.surfaceCard}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 10 }}>
+            <div style={{ display: 'flex', gap: 8, alignItems: 'center', flexWrap: 'wrap' }}>
+              <Input contentBefore={<SearchRegular />} placeholder="Search..." value={searchText} onChange={(_, d) => setSearchText(d.value)} style={{ width: 240 }} />
+              <Select value={statusFilter} onChange={(_, d) => setStatusFilter(d.value as any)}>
+                <option value="ALL">All Statuses</option><option value="ACTIVE">Active</option><option value="INACTIVE">Inactive</option>
+              </Select>
+            </div>
+            {activeTab === 'types' && <Button appearance="primary" icon={<AddRegular />} onClick={() => openModal('type', null)}>Add Model Type</Button>}
+            {activeTab === 'categories' && <Button appearance="primary" icon={<AddRegular />} onClick={() => openModal('category', null)}>Add Model Category</Button>}
+            {activeTab === 'models' && <Button appearance="primary" icon={<OpenRegular />} onClick={() => handleNav(PAGE_IDS.modelInventory, 'Page 3 (Model Inventory)')}>Manage in Model Inventory</Button>}
+          </div>
+
+          {isLoading ? (
+            <div style={{ padding: 48, display: 'flex', justifyContent: 'center', gap: 12 }}><Spinner /><Text>Loading...</Text></div>
+          ) : activeTab !== 'models' ? (
+            <div style={{ overflowX: 'auto', width: '100%' }}>
+              <div className={mergeClasses(styles.configRow, styles.tableHeader)}>
+                <span>Name</span><span>Description</span><span>Usage</span><span>Status</span><span>Actions</span>
+              </div>
+              {(activeTab === 'types' ? filteredTypes : filteredCats).map((item) => (
+                <div key={item.id} className={styles.configRow}>
+                  <Text weight="semibold">{item.name}</Text>
+                  <Text size={200}>{item.description || '—'}</Text>
+                  <Badge appearance="outline" color="informative" style={GRID_BADGE_STYLE}>{item.usageCount} model(s)</Badge>
+                  <Badge appearance="tint" color={item.isActive ? 'success' : 'danger'} style={GRID_BADGE_STYLE}>{item.isActive ? 'Active' : 'Inactive'}</Badge>
+                  <div style={{ display: 'flex', gap: 6 }}>
+                    <Button size="small" appearance="subtle" icon={<EditRegular />} onClick={() => openModal(activeTab === 'types' ? 'type' : 'category', item)}>Edit</Button>
+                    <Button size="small" appearance="outline" disabled={isSaving} onClick={() => toggleItemActive(activeTab === 'types' ? 'type' : 'category', item)}>
+                      {item.isActive ? 'Deactivate' : 'Activate'}
+                    </Button>
+                  </div>
+                </div>
+              ))}
+            </div>
+          ) : (
+            <div style={{ overflowX: 'auto', width: '100%' }}>
+              <div className={mergeClasses(styles.modelRow, styles.tableHeader)}>
+                <span>Model ID</span><span>Model Name</span><span>Tier</span><span>Type</span><span>Category</span><span>Department</span><span>Owner</span><span>Status</span>
+              </div>
+              {filteredModels.map((m) => (
+                <div key={m.id} className={styles.modelRow}>
+                  <Text weight="semibold" style={{ color: BRAND.blue }}>{m.inventoryId}</Text>
+                  <Text weight="semibold">{m.name}</Text>
+                  <Badge appearance="outline" color="informative" style={GRID_BADGE_STYLE}>{m.tierLabel}</Badge>
+                  <Text size={200}>{m.typeName}</Text>
+                  <Text size={200}>{m.categoryName}</Text>
+                  <Text size={200}>{m.departmentName}</Text>
+                  <Text size={200}>{m.ownerName}</Text>
+                  <Badge appearance="tint" color={m.isActive ? 'success' : 'danger'} style={GRID_BADGE_STYLE}>{m.isActive ? 'Active' : 'Inactive'}</Badge>
+                </div>
+              ))}
+            </div>
+          )}
+        </Card>
+      </main>
+
+      <Dialog open={dialogOpen} onOpenChange={(_, d) => setDialogOpen(d.open)}>
+        <DialogSurface style={{ maxWidth: 480 }}>
+          <DialogBody>
+            <DialogTitle action={<Button appearance="subtle" icon={<DismissRegular />} aria-label="Close" onClick={() => setDialogOpen(false)} />}>
+              {editingItem ? 'Edit' : 'Add'} {dialogMode === 'type' ? 'Model Type' : 'Model Category'}
+            </DialogTitle>
+            <DialogContent>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 8 }}>
+                <Field label="Name" required><Input value={formName} onChange={(_, d) => setFormName(d.value)} /></Field>
+                <Field label="Description"><Textarea rows={3} value={formDesc} onChange={(_, d) => setFormDesc(d.value)} /></Field>
+                <Switch checked={formActive} onChange={(_, d) => setFormActive(d.checked)} label={formActive ? 'Active' : 'Inactive'} />
+              </div>
+            </DialogContent>
+            <DialogActions>
+              <Button appearance="secondary" onClick={() => setDialogOpen(false)} disabled={isSaving}>Cancel</Button>
+              <Button appearance="primary" onClick={handleSave} disabled={isSaving}>{isSaving ? 'Saving...' : 'Save'}</Button>
+            </DialogActions>
+          </DialogBody>
+        </DialogSurface>
+      </Dialog>
+
+      <footer className={styles.footer}>
+        <span>© {new Date().getFullYear()} First Citizens India | Model Risk Management</span>
+      </footer>
+    </div>
+  );
+}
+
+const GeneratedComponent = (props: PageProps) => (
+  <PageErrorBoundary><AdminModelConfigBody {...props} /></PageErrorBoundary>
+);
+
+export default GeneratedComponent;
